@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sentinelx",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "uvicorn", "app:app", "--app-dir", "server", "--host", "127.0.0.1", "--port", "8600"],
+      "port": 8600
+    }
+  ]
+}

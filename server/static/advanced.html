@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SentinelX Console</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --panel-2:#f9fafb; --line:#e2e5ea; --text:#15191f; --muted:#5d6673; --faint:#8a929d;
+  --accent:#1f5fd1; --accent-ink:#fff; --focus:#1f5fd1;
+  --crit:#c2185b; --crit-bg:#fce4ee; --high:#d9480f; --high-bg:#fff0e6; --med:#a66a00; --med-bg:#fff6dc; --low:#3f6ea8; --low-bg:#e8f0fa;
+  --ok:#1e8a4c; --off:#9aa1ab;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  --sans: "Segoe UI Variable Text","Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1014; --panel:#141920; --panel-2:#10151b; --line:#232b35; --text:#e4e8ee; --muted:#9aa4b2; --faint:#6b7583;
+    --accent:#5b9bff; --accent-ink:#06101f; --focus:#7fb0ff;
+    --crit:#ff5c93; --crit-bg:#3a1424; --high:#ff8a4c; --high-bg:#3a2014; --med:#f2b83b; --med-bg:#352a10; --low:#7fa8dc; --low-bg:#17253a;
+    --ok:#3ccf7c; --off:#5c6570;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1014; --panel:#141920; --panel-2:#10151b; --line:#232b35; --text:#e4e8ee; --muted:#9aa4b2; --faint:#6b7583;
+  --accent:#5b9bff; --accent-ink:#06101f; --focus:#7fb0ff;
+  --crit:#ff5c93; --crit-bg:#3a1424; --high:#ff8a4c; --high-bg:#3a2014; --med:#f2b83b; --med-bg:#352a10; --low:#7fa8dc; --low-bg:#17253a;
+  --ok:#3ccf7c; --off:#5c6570;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:12.5px}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+
+/* top bar */
+header{display:flex;align-items:center;gap:20px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:650;letter-spacing:.02em}
+.brand svg{color:var(--accent)}
+.pulse{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;flex:1}
+.pulse .k{display:flex;gap:6px;align-items:baseline;white-space:nowrap}
+.pulse b{font-variant-numeric:tabular-nums;font-size:16px}
+.pulse .sev b{color:var(--c)}
+.tools{display:flex;gap:6px}
+.icon-btn{background:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer;color:var(--muted)}
+.icon-btn:hover{color:var(--text);border-color:var(--muted)}
+
+/* layout */
+.shell{display:grid;grid-template-columns:270px minmax(0,1fr) minmax(0,440px);height:calc(100vh - 53px)}
+.col{overflow:auto;min-width:0}
+.fleet{border-right:1px solid var(--line);background:var(--panel-2)}
+.detail{border-left:1px solid var(--line);background:var(--panel)}
+.sec-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600}
+
+/* fleet */
+.host{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:10px 14px 10px 13px;cursor:pointer;border-bottom:1px solid var(--line)}
+.host:hover{background:var(--panel)}
+.host[aria-pressed="true"]{background:var(--panel);border-left-color:var(--accent)}
+.host .row1{display:flex;align-items:center;gap:8px;font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--off);flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 20%,transparent)}
+.host .row2{font-size:12.5px;color:var(--muted);margin:2px 0 6px 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.risk{margin-left:16px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.risk .bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.risk .bar i{display:block;height:100%;background:var(--c,var(--low))}
+.risk b{font-variant-numeric:tabular-nums;color:var(--text);min-width:22px;text-align:right}
+.badge{font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--line);color:var(--muted);font-weight:600;letter-spacing:.03em}
+
+/* main */
+.main{padding:0 0 40px}
+.tabs{display:flex;gap:2px;padding:10px 16px 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2;overflow-x:auto}
+.tab{background:none;border:0;padding:8px 12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.filters{display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 11px;cursor:pointer;font-size:12.5px;color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.scope{font-size:13px;color:var(--muted);padding:12px 16px 0}
+.scope button{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;text-decoration:underline}
+
+.alert{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:0 12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:0 16px 6px;width:calc(100% - 32px);padding:0;cursor:pointer;overflow:hidden}
+.alert:hover{border-color:var(--muted)}
+.alert[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.alert .stripe{background:var(--c)}
+.alert .body{padding:10px 0}
+.alert .t,.alert .m{display:block}
+.alert .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alert .m{font-size:12.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alert .r{padding:10px 12px 10px 0;text-align:right;font-size:12px;color:var(--faint);white-space:nowrap}
+.alert.dim{opacity:.62}
+.sev-tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--c);background:var(--cb);padding:1px 6px;border-radius:4px}
+.src-tag{font-size:10.5px;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px}
+
+.sev-critical{--c:var(--crit);--cb:var(--crit-bg)} .sev-high{--c:var(--high);--cb:var(--high-bg)}
+.sev-medium{--c:var(--med);--cb:var(--med-bg)} .sev-low{--c:var(--low);--cb:var(--low-bg)}
+
+/* tables */
+.tbl-wrap{margin:0 16px;border:1px solid var(--line);border-radius:8px;overflow:auto;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{position:sticky;top:0;background:var(--panel-2);text-align:left;font-weight:600;color:var(--muted);padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.wrap{word-break:break-all;min-width:240px}
+tr.flag td:first-child{box-shadow:inset 3px 0 var(--c)}
+.search{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px;padding:6px 10px;font:inherit;min-width:220px;flex:1;max-width:360px}
+
+/* detail */
+.d-pad{padding:18px 20px}
+.d-title{font-size:17px;font-weight:650;margin:8px 0 6px;line-height:1.3}
+.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 12px;margin:14px 0;font-size:13px}
+.kv dt{color:var(--faint)} .kv dd{margin:0;word-break:break-word}
+.cmd{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:10px;white-space:pre-wrap;word-break:break-all;max-height:180px;overflow:auto}
+.callout{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel));padding:10px 12px;border-radius:0 6px 6px 0;margin:14px 0}
+.callout h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:550}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--crit);border-color:color-mix(in srgb,var(--crit) 50%,var(--line))}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.empty{padding:40px 24px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--text);margin-bottom:4px;font-size:15px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+
+/* login */
+.login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:30;padding:16px}
+.login[hidden]{display:none}
+.login form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px;width:100%;max-width:380px}
+.login h1{font-size:18px;margin:10px 0 4px}
+.login input{width:100%;margin:16px 0 10px;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);color:var(--text);font:13px var(--mono)}
+.err{color:var(--crit);font-size:13px;min-height:18px}
+
+@media (max-width:1180px){
+  .shell{grid-template-columns:240px minmax(0,1fr)}
+  .detail{grid-column:1 / -1;border-left:0;border-top:1px solid var(--line)}
+  .shell{height:auto} .col{overflow:visible}
+}
+@media (max-width:760px){
+  header{padding:10px 16px;gap:8px 10px;justify-content:space-between}
+  .pulse{order:3;flex-basis:100%;gap:6px 14px}
+  .pulse b{font-size:14px}
+  .shell{grid-template-columns:1fr}
+  .fleet{border-right:0;border-bottom:1px solid var(--line);max-height:280px;overflow:auto}
+  .alert{margin:0 16px 6px}
+  .alert .r{display:none}
+  .alert{grid-template-columns:4px minmax(0,1fr)}
+  .tbl-wrap{margin:0 16px}
+  .search{min-width:0;max-width:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <form id="loginForm">
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>SentinelX</div>
+    <h1>Admin sign-in</h1>
+    <div class="muted">Paste the admin token from <span class="mono">server/data/config.json</span> or the <span class="mono">SENTINELX_ADMIN_TOKEN</span> variable.</div>
+    <label class="sr" for="tokenIn" hidden>Admin token</label>
+    <input id="tokenIn" type="password" autocomplete="off" placeholder="Admin token" aria-label="Admin token">
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn primary" style="width:100%">Open console</button>
+  </form>
+</div>
+
+<header>
+  <div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>SentinelX</div>
+  <div class="pulse" id="pulse" aria-live="polite"></div>
+  <div class="tools">
+    <a class="icon-btn" href="/" style="text-decoration:none">Simple view</a>
+    <button class="icon-btn" id="themeBtn" title="Switch theme" aria-label="Switch theme">◐</button>
+    <button class="icon-btn" id="lockBtn" title="Sign out" aria-label="Sign out">Sign out</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="col fleet" aria-label="Monitored computers">
+    <div class="sec-h"><span>Fleet</span><span id="fleetCount"></span></div>
+    <div id="fleet"></div>
+  </nav>
+  <main class="col main">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="view"></div>
+  </main>
+  <aside class="col detail" id="detail" aria-label="Alert details"></aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+// ---------- state ----------
+const S = { token: null, hosts: [], alerts: [], host: null, hostData: null, tab: "alerts",
+            status: "active", sev: null, selected: null, q: "" };
+try { S.token = sessionStorage.getItem("sx_token"); } catch {}
+try { const t = localStorage.getItem("sx_theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SEV = ["critical","high","medium","low"];
+
+function ago(iso){
+  if(!iso) return "–";
+  const s = Math.max(0,(Date.now()-new Date(iso).getTime())/1000);
+  if(s<60) return Math.floor(s)+"s ago"; if(s<3600) return Math.floor(s/60)+"m ago";
+  if(s<86400) return Math.floor(s/3600)+"h ago"; return Math.floor(s/86400)+"d ago";
+}
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600); }
+// "PC01\alice" on PC01 -> "alice" (local account); domain accounts keep their domain.
+function shortUser(u,host){ const i=(u||"").indexOf("\\"); return i>0 && u.slice(0,i).toLowerCase()===(host||"").toLowerCase() ? u.slice(i+1) : u; }
+function riskSev(r){ return r>=40?"critical":r>=20?"high":r>=8?"medium":"low"; }
+
+async function api(path, opts={}){
+  const r = await fetch(path, {...opts, headers:{"Authorization":"Bearer "+S.token, "Content-Type":"application/json", ...(opts.headers||{})}});
+  if(r.status===401){ showLogin("Token rejected. Sign in again."); throw new Error("unauthorised"); }
+  if(!r.ok){ let m=r.statusText; try{ m=(await r.json()).detail||m }catch{} throw new Error(m); }
+  return r.json();
+}
+
+// ---------- login ----------
+function showLogin(msg){ $("#login").hidden=false; $("#loginErr").textContent=msg||""; $("#tokenIn").focus(); }
+$("#loginForm").addEventListener("submit", async e=>{
+  e.preventDefault(); S.token=$("#tokenIn").value.trim();
+  try{ await api("/api/ping"); try{sessionStorage.setItem("sx_token",S.token)}catch{} $("#login").hidden=true; refresh(); }
+  catch(err){ $("#loginErr").textContent = err.message==="unauthorised"?"That token is not valid.":err.message; }
+});
+$("#lockBtn").onclick=()=>{ try{sessionStorage.removeItem("sx_token")}catch{} S.token=null; showLogin(); };
+$("#themeBtn").onclick=()=>{
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  const next = cur==="dark"?"light":"dark"; document.documentElement.dataset.theme=next;
+  try{localStorage.setItem("sx_theme",next)}catch{}
+};
+
+// ---------- data ----------
+async function refresh(){
+  if(!S.token) return showLogin();
+  try{
+    const q = new URLSearchParams({status:S.status}); if(S.host) q.set("host",S.host); if(S.sev) q.set("severity",S.sev);
+    const [ov, hosts, alerts] = await Promise.all([api("/api/overview"), api("/api/hosts"), api("/api/alerts?"+q)]);
+    S.hosts=hosts; S.alerts=alerts;
+    if(S.host && S.tab!=="alerts") S.hostData = await api("/api/hosts/"+encodeURIComponent(S.host));
+    renderPulse(ov); renderFleet(); renderTabs(); renderView(); renderDetail();
+  }catch(e){ if(e.message!=="unauthorised") toast("Refresh failed: "+e.message); }
+}
+
+// ---------- render ----------
+function renderPulse(ov){
+  const s = ov.open_by_severity||{};
+  $("#pulse").innerHTML =
+    `<span class="k"><b>${ov.online}</b><span class="muted">/ ${ov.hosts} online</span></span>`+
+    SEV.map(x=>`<span class="k sev sev-${x}"><b>${s[x]||0}</b><span class="muted">${x}</span></span>`).join("")+
+    `<span class="k"><b>${ov.new_24h}</b><span class="muted">new in 24h</span></span>`;
+}
+
+function renderFleet(){
+  $("#fleetCount").textContent = S.hosts.length;
+  if(!S.hosts.length){ $("#fleet").innerHTML = `<div class="empty"><strong>No computers yet</strong>Install the agent on a PC and it will appear here within 30 seconds.</div>`; return; }
+  $("#fleet").innerHTML = S.hosts.map(h=>{
+    const user = (h.users[0]||{}).name || "no one signed in";
+    const sev = riskSev(h.risk);
+    return `<button class="host" data-id="${esc(h.id)}" aria-pressed="${S.host===h.id}">
+      <div class="row1"><span class="dot ${h.online?"on":""}" title="${h.online?"Online":"Offline"}"></span>${esc(h.hostname)}
+        ${h.learning?'<span class="badge" title="Building its normal-behaviour baseline">LEARNING</span>':""}</div>
+      <div class="row2">${esc(h.ip||"")} · ${esc(user)}${h.online?"":" · seen "+ago(h.last_seen)}</div>
+      <div class="risk sev-${sev}"><span class="bar"><i style="width:${h.risk}%"></i></span><b>${h.risk}</b></div>
+    </button>`;
+  }).join("");
+  document.querySelectorAll(".host").forEach(b=>b.onclick=()=>{
+    S.host = S.host===b.dataset.id ? null : b.dataset.id;
+    S.tab="alerts"; S.selected=null; S.hostData=null; refresh();
+  });
+}
+
+const HOST_TABS=[["alerts","Alerts"],["processes","Processes"],["network","Network"],["startup","Startup"],["tasks","Scheduled tasks"]];
+function renderTabs(){
+  const tabs = S.host ? HOST_TABS : [["alerts","Alerts"]];
+  $("#tabs").innerHTML = tabs.map(([k,l])=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${S.tab===k}">${l}</button>`).join("");
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=async()=>{ S.tab=b.dataset.k; S.q="";
+    if(S.tab!=="alerts" && S.host) S.hostData = await api("/api/hosts/"+encodeURIComponent(S.host)).catch(()=>null);
+    renderTabs(); renderView(); });
+}
+
+function hostName(id){ return (S.hosts.find(h=>h.id===id)||{}).hostname||"?"; }
+
+function renderView(){
+  const v=$("#view");
+  if(S.tab==="alerts") return renderAlerts(v);
+  const d=S.hostData; if(!d){ v.innerHTML=`<div class="empty">Loading…</div>`; return; }
+  const snap=d.snapshot;
+  const head = `<div class="filters"><input class="search" id="q" placeholder="Filter…" value="${esc(S.q)}" aria-label="Filter rows">
+    <span class="muted" style="font-size:12.5px">Snapshot ${ago(snap.collected_at)}${d.elevated?"":" · agent not elevated: other users' processes may be hidden"}</span></div>`;
+  const flagged = new Set(S.alerts.filter(a=>a.host_id===S.host && a.process).map(a=>a.process.pid));
+  const flagSev = {}; S.alerts.forEach(a=>{ if(!a.process || a.host_id!==S.host) return; const cur=flagSev[a.process.pid];
+    if(!cur || SEV.indexOf(a.severity) < SEV.indexOf(cur)) flagSev[a.process.pid]=a.severity; });
+  const m = s => !S.q || JSON.stringify(s).toLowerCase().includes(S.q.toLowerCase());
+  let rows="", cols="";
+  if(S.tab==="processes"){
+    cols="<th>PID</th><th>Name</th><th>User</th><th>CPU</th><th>MB</th><th>Path / command line</th>";
+    rows = snap.processes.filter(m).sort((a,b)=>(flagged.has(b.pid)-flagged.has(a.pid))||(b.cpu||0)-(a.cpu||0)).slice(0,600).map(p=>
+      `<tr class="${flagged.has(p.pid)?"flag sev-"+flagSev[p.pid]:""}"><td class="mono">${p.pid}</td><td>${esc(p.name)}</td><td>${esc(p.username||"–")}</td>
+       <td class="mono">${p.cpu??"–"}</td><td class="mono">${p.mem_mb??"–"}</td><td class="mono wrap">${esc(p.cmdline||p.exe||"")}</td></tr>`).join("");
+  } else if(S.tab==="network"){
+    const pn = Object.fromEntries(snap.processes.map(p=>[p.pid,p.name]));
+    cols="<th>Process</th><th>Proto</th><th>Local</th><th>Remote</th><th>State</th>";
+    rows = snap.connections.map(c=>({...c,pname:pn[c.pid]||"pid "+c.pid})).filter(m)
+      .sort((a,b)=>(b.status==="ESTABLISHED")-(a.status==="ESTABLISHED")).slice(0,800).map(c=>
+      `<tr><td>${esc(c.pname)}</td><td>${esc(c.proto)}</td><td class="mono">${esc(c.laddr)}</td><td class="mono">${esc(c.raddr||"–")}</td><td>${esc(c.status)}</td></tr>`).join("");
+  } else if(S.tab==="startup"){
+    cols="<th>Name</th><th>Location</th><th>Command</th>";
+    rows = snap.startup.filter(m).map(s=>`<tr><td>${esc(s.name)}</td><td class="mono wrap">${esc(s.source)}</td><td class="mono wrap">${esc(s.command)}</td></tr>`).join("");
+  } else {
+    cols="<th>Task</th><th>State</th><th>Author</th><th>Runs</th>";
+    rows = snap.tasks.filter(m).map(t=>`<tr><td>${esc((t.path||"")+t.name)}</td><td>${esc(t.state)}</td><td>${esc(t.author||"–")}</td><td class="mono wrap">${esc((t.execute||"")+" "+(t.arguments||""))}</td></tr>`).join("");
+  }
+  v.innerHTML = head + (rows ? `<div class="tbl-wrap"><table><thead><tr>${cols}</tr></thead><tbody>${rows}</tbody></table></div>`
+                              : `<div class="empty">Nothing to show${S.q?" for this filter":""}.</div>`);
+  const q=$("#q"); q.oninput=()=>{ S.q=q.value; const pos=q.selectionStart; renderView(); const n=$("#q"); n.focus(); n.setSelectionRange(pos,pos); };
+}
+
+function renderAlerts(v){
+  const scope = S.host ? `<div class="scope">Showing alerts for <b>${esc(hostName(S.host))}</b> · <button id="clearHost">show all computers</button></div>` : "";
+  const st = [["active","Active"],["open","Open"],["acknowledged","Acknowledged"],["resolved","Resolved"],["false_positive","False positive"],["all","All"]];
+  const filters = `<div class="filters">`+
+    st.map(([k,l])=>`<button class="chip" data-st="${k}" aria-pressed="${S.status===k}">${l}</button>`).join("")+
+    `<span style="width:8px"></span>`+
+    SEV.map(x=>`<button class="chip sev-${x}" data-sev="${x}" aria-pressed="${S.sev===x}">${x}</button>`).join("")+`</div>`;
+  const list = S.alerts.length ? S.alerts.map(a=>{
+    const p=a.process||{};
+    return `<button class="alert sev-${a.severity} ${a.status==="open"?"":"dim"}" data-id="${a.id}" aria-current="${S.selected===a.id}">
+      <span class="stripe"></span>
+      <span class="body"><span class="t"><span class="sev-tag">${a.severity}</span> ${esc(a.title)}</span>
+        <span class="m">${esc(a.hostname||"?")}${a.username?" · "+esc(shortUser(a.username,a.hostname)):""}${p.name?" · "+esc(p.name)+" ("+p.pid+")":""}${a.source==="anomaly"?'<span class="src-tag">baseline anomaly</span>':""}</span></span>
+      <span class="r">${ago(a.last_seen)}${a.count>1?"<br>×"+a.count:""}${a.status!=="open"?"<br>"+esc(a.status.replace("_"," ")):""}</span>
+    </button>`;}).join("")
+    : `<div class="empty"><strong>No alerts here</strong>${S.status==="active"?"Nothing needs attention right now.":"Try another filter."}</div>`;
+  v.innerHTML = scope + filters + list;
+  const ch=$("#clearHost"); if(ch) ch.onclick=()=>{ S.host=null; S.selected=null; refresh(); };
+  v.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ S.status=b.dataset.st; refresh(); });
+  v.querySelectorAll("[data-sev]").forEach(b=>b.onclick=()=>{ S.sev = S.sev===b.dataset.sev?null:b.dataset.sev; refresh(); });
+  v.querySelectorAll(".alert").forEach(b=>b.onclick=()=>{ S.selected=+b.dataset.id; renderView(); renderDetail();
+    if(matchMedia("(max-width:1180px)").matches) $("#detail").scrollIntoView({behavior:"smooth"}); });
+}
+
+function renderDetail(){
+  const d=$("#detail"); const a=S.alerts.find(x=>x.id===S.selected);
+  if(!a){ d.innerHTML=`<div class="empty"><strong>Select an alert</strong>Details, the user and process involved, and response actions appear here.</div>`; return; }
+  const p=a.process; const host=S.hosts.find(h=>h.id===a.host_id)||{};
+  d.innerHTML = `<div class="d-pad sev-${a.severity}">
+    <span class="sev-tag">${a.severity}</span>${a.source==="anomaly"?'<span class="src-tag">baseline anomaly</span>':'<span class="src-tag">rule: '+esc(a.rule)+'</span>'}
+    <div class="d-title">${esc(a.title)}</div>
+    <div>${esc(a.detail)}</div>
+    <dl class="kv">
+      <dt>Computer</dt><dd>${esc(a.hostname)} <span class="faint">${esc(host.ip||"")}</span></dd>
+      <dt>Windows user</dt><dd>${esc(a.username || (p?"unknown (agent not elevated?)":"n/a"))}</dd>
+      ${p?`<dt>Process</dt><dd>${esc(p.name)} <span class="faint mono">pid ${p.pid} · parent ${p.ppid??"?"}</span></dd>
+      <dt>Path</dt><dd class="mono">${esc(p.exe||"unknown")}</dd>`:""}
+      <dt>First seen</dt><dd>${new Date(a.first_seen).toLocaleString()} <span class="faint">(${ago(a.first_seen)})</span></dd>
+      <dt>Last seen</dt><dd>${ago(a.last_seen)}${a.count>1?` · seen in ${a.count} reports`:""}</dd>
+      <dt>Status</dt><dd>${esc(a.status.replace("_"," "))}</dd>
+    </dl>
+    ${p&&p.cmdline?`<div class="faint" style="font-size:12px;margin-bottom:4px">Command line</div><div class="cmd mono">${esc(p.cmdline)}</div>`:""}
+    ${a.action?`<div class="callout"><h4>Recommended action</h4>${esc(a.action)}</div>`:""}
+    <div class="actions">
+      ${a.status!=="acknowledged"?`<button class="btn" data-set="acknowledged">Acknowledge</button>`:""}
+      ${a.status!=="resolved"?`<button class="btn primary" data-set="resolved">Mark resolved</button>`:""}
+      ${a.status!=="false_positive"?`<button class="btn" data-fp="host">False positive on this PC</button><button class="btn" data-fp="fleet">False positive everywhere</button>`:""}
+      ${a.status!=="open"?`<button class="btn" data-set="open">Reopen</button>`:""}
+      ${p?`<button class="btn danger" id="killBtn" ${host.allow_actions&&host.online?"":"disabled"} title="${host.allow_actions?(host.online?"":"Computer is offline"):"Agent was not started with --allow-actions"}">Terminate process</button>`:""}
+    </div>
+    ${p&&!host.allow_actions?`<div class="faint" style="font-size:12px;margin-top:8px">Remote termination is off for this computer. Start its agent with <span class="mono">--allow-actions</span> to enable it.</div>`:""}
+  </div>`;
+  d.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>setStatus(a.id,{status:b.dataset.set}));
+  d.querySelectorAll("[data-fp]").forEach(b=>b.onclick=()=>{
+    const scope=b.dataset.fp;
+    if(!confirm(scope==="fleet"?"Stop raising this exact alert on every computer?":"Stop raising this exact alert on this computer?")) return;
+    setStatus(a.id,{status:"false_positive",suppress_scope:scope});
+  });
+  const k=$("#killBtn"); if(k) k.onclick=async()=>{
+    if(!confirm(`Terminate ${p.name} (pid ${p.pid}) on ${a.hostname}? Unsaved work in that program will be lost.`)) return;
+    try{ await api(`/api/hosts/${encodeURIComponent(a.host_id)}/actions`,{method:"POST",body:JSON.stringify({type:"kill_process",pid:p.pid,name:p.name,create_time:p.create_time,alert_id:a.id})});
+         toast("Queued. The agent will act on its next report (≤30 s)."); }catch(e){ toast(e.message); }
+  };
+}
+
+async function setStatus(id, body){
+  try{ await api(`/api/alerts/${id}/status`,{method:"POST",body:JSON.stringify(body)}); toast("Alert updated"); refresh(); }
+  catch(e){ toast(e.message); }
+}
+
+refresh();
+setInterval(()=>{ if(S.token && !document.hidden && document.activeElement?.id!=="q") refresh(); }, 10000);
+</script>
+</body>
+</html>

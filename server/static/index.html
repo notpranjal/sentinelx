@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SentinelX – Are my computers safe?</title>
+<style>
+:root{
+  --bg:#f5f4f0; --panel:#ffffff; --soft:#faf9f6; --line:#e3e0d8; --text:#1b1d21; --muted:#5a5f68; --faint:#878c94;
+  --accent:#1f5fd1; --accent-ink:#fff; --focus:#1f5fd1;
+  /* urgency colours: text colour / tinted background */
+  --now:#b3123f; --now-bg:#fde7ed; --today:#c2410c; --today-bg:#ffeedf;
+  --soon:#8a5a00; --soon-bg:#fff4d4; --info:#35619b; --info-bg:#e7eef8;
+  --safe:#17794a; --safe-bg:#e2f4ea; --off:#8d939b;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101214; --panel:#171a1e; --soft:#13161a; --line:#272c33; --text:#e8eaed; --muted:#a2a8b1; --faint:#737a84;
+  --accent:#6aa2ff; --accent-ink:#081224; --focus:#8bb6ff;
+  --now:#ff6b93; --now-bg:#3b1522; --today:#ff9a5c; --today-bg:#3a2216; --soon:#f0bf4c; --soon-bg:#33290f;
+  --info:#8db2e6; --info-bg:#18263a; --safe:#4fd48c; --safe-bg:#12301f; --off:#5f666f;
+}}
+:root[data-theme="dark"]{
+  --bg:#101214; --panel:#171a1e; --soft:#13161a; --line:#272c33; --text:#e8eaed; --muted:#a2a8b1; --faint:#737a84;
+  --accent:#6aa2ff; --accent-ink:#081224; --focus:#8bb6ff;
+  --now:#ff6b93; --now-bg:#3b1522; --today:#ff9a5c; --today-bg:#3a2216; --soon:#f0bf4c; --soon-bg:#33290f;
+  --info:#8db2e6; --info-bg:#18263a; --safe:#4fd48c; --safe-bg:#12301f; --off:#5f666f;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:13px}
+.muted{color:var(--muted)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+
+/* urgency tokens */
+.u-now{--c:var(--now);--cb:var(--now-bg)} .u-today{--c:var(--today);--cb:var(--today-bg)}
+.u-soon{--c:var(--soon);--cb:var(--soon-bg)} .u-info{--c:var(--info);--cb:var(--info-bg)}
+.u-safe{--c:var(--safe);--cb:var(--safe-bg)} .u-off{--c:var(--off);--cb:var(--soft)}
+
+/* header */
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;margin-right:auto}
+.brand svg{color:var(--accent)}
+.link-btn{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--muted);text-decoration:none;font-size:14px}
+.link-btn:hover{color:var(--text);border-color:var(--muted)}
+
+/* big answer */
+.answer{margin:28px 0 8px;padding:26px 28px;border-radius:16px;background:var(--cb);color:var(--text);display:flex;gap:20px;align-items:center}
+.answer .icon{flex:none;width:56px;height:56px;border-radius:50%;background:var(--c);color:var(--bg);display:grid;place-items:center}
+.answer h1{margin:0;font-size:clamp(22px,3.2vw,30px);line-height:1.2;color:var(--c)}
+.answer p{margin:6px 0 0;color:var(--text)}
+
+/* section */
+section{margin:34px 0}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:20px;margin:0}
+.sec-h .hint{font-size:14px;color:var(--muted)}
+.filter-note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.filter-note button{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer}
+
+/* problem cards */
+.card{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:18px 20px;margin-bottom:12px}
+.card.looking{opacity:.8}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--c);background:var(--cb);padding:3px 10px;border-radius:999px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.card h3{font-size:19px;margin:10px 0 4px;line-height:1.3}
+.where{color:var(--muted);font-size:15px}
+.where b{color:var(--text);font-weight:600}
+.why{margin:10px 0 0}
+.status-note{display:inline-block;margin-left:8px;font-size:13px;color:var(--muted)}
+details.steps{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+details.steps summary{cursor:pointer;font-weight:600;color:var(--accent);list-style:none;display:inline-flex;align-items:center;gap:6px}
+details.steps summary::-webkit-details-marker{display:none}
+details.steps summary::before{content:"▸";transition:transform .15s}
+details.steps[open] summary::before{transform:rotate(90deg)}
+details.steps ol{margin:10px 0 0;padding-left:22px}
+details.steps li{margin:6px 0}
+details.tech{margin-top:10px;font-size:14px;color:var(--muted)}
+details.tech summary{cursor:pointer}
+details.tech dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 12px;margin:8px 0 0}
+details.tech dd{margin:0;word-break:break-all}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:600;font-size:15px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--now);border-color:color-mix(in srgb,var(--now) 45%,var(--line))}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.ask{margin-top:12px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.ask p{margin:0 0 10px;font-weight:600}
+
+/* computers */
+.pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.pc{display:block;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;width:100%}
+.pc:hover{border-color:var(--muted)}
+.pc[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.pc .name{font-weight:700;font-size:17px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .who{color:var(--muted);font-size:14px;display:block;margin:2px 0 10px}
+.pc .state{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--c)}
+.pc .state i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.pc .seen{display:block;font-size:13px;color:var(--faint);margin-top:4px}
+
+/* key */
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.legend li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted)}
+.legend .pill{margin-bottom:6px}
+
+/* handled */
+.handled summary{cursor:pointer;font-weight:600;font-size:17px}
+.done-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.done-row:last-child{border-bottom:0}
+.done-row small{display:block;color:var(--muted)}
+
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
+footer{padding:20px 0 40px;color:var(--faint);font-size:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{opacity:1}
+
+/* sign-in */
+.login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:30;padding:16px}
+.login[hidden]{display:none}
+.login form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px;width:100%;max-width:420px}
+.login h1{font-size:22px;margin:12px 0 6px}
+.login label{display:block;font-weight:600;margin-top:18px}
+.login input{width:100%;margin:6px 0 10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-family:var(--mono);font-size:14px}
+.err{color:var(--now);font-size:14px;min-height:20px}
+
+@media (max-width:600px){
+  .wrap{padding:0 14px}
+  header .wrap{gap:6px;padding-top:10px;padding-bottom:10px}
+  header .brand{flex-basis:100%;font-size:16px}
+  .link-btn{padding:5px 8px;font-size:13px}
+  .answer{flex-direction:column;align-items:flex-start;padding:20px;gap:12px}
+  .answer .icon{width:44px;height:44px}
+  .card{padding:16px}
+  .btn{flex:1 1 auto}
+  details.tech dl{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Sign-in screen -->
+<div class="login" id="login" hidden>
+  <form id="loginForm">
+    <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>SentinelX</div>
+    <h1>Sign in</h1>
+    <div class="muted">Your password is the <b>admin token</b>. The person who set up SentinelX can find it in <span class="mono">server/data/config.json</span>.</div>
+    <label for="tokenIn">Admin token</label>
+    <input id="tokenIn" type="password" autocomplete="off">
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn primary" style="width:100%">Sign in</button>
+  </form>
+</div>
+
+<header>
+  <div class="wrap">
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>SentinelX</div>
+    <a class="link-btn" href="/advanced" title="Full technical console for IT staff">Expert view</a>
+    <button class="link-btn" id="themeBtn" aria-label="Switch light or dark mode">Dark / light</button>
+    <button class="link-btn" id="lockBtn">Sign out</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="answer" aria-live="polite"></div>
+
+  <section aria-labelledby="h-pcs">
+    <div class="sec-h"><h2 id="h-pcs">Your computers</h2><span class="hint">Click a computer to see only its problems</span></div>
+    <div class="pcs" id="pcs"></div>
+  </section>
+
+  <section aria-labelledby="h-todo">
+    <div class="sec-h"><h2 id="h-todo">What needs your attention</h2><span class="hint">Most urgent first</span></div>
+    <div id="todo"></div>
+  </section>
+
+  <section aria-labelledby="h-key">
+    <div class="sec-h"><h2 id="h-key">What the colours mean</h2></div>
+    <ul class="legend" id="legend"></ul>
+  </section>
+
+  <section>
+    <details class="handled" id="handledBox"><summary id="handledSum">Already handled</summary><div id="handled"></div></details>
+  </section>
+</main>
+<footer class="wrap" id="foot"></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- state
+const S = { token:null, hosts:[], alerts:[], pc:null, open:new Set(), asking:null };
+try { S.token = sessionStorage.getItem("sx_token"); } catch {}           // same key as the expert view
+try { const t = localStorage.getItem("sx_theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Technical severity -> what a non-expert should do about it.
+const URGENCY = {
+  critical:{cls:"u-now",   label:"Act now",          rank:4, key:"Something dangerous is happening. Deal with it straight away."},
+  high:    {cls:"u-today", label:"Act today",        rank:3, key:"Probably a problem. Look at it today."},
+  medium:  {cls:"u-soon",  label:"Check this week",  rank:2, key:"Unusual. Often harmless, but worth a check."},
+  low:     {cls:"u-info",  label:"Just so you know", rank:1, key:"For information. Usually nothing to do."},
+};
+const SCAN = "Run a full virus scan on that computer: Start → Windows Security → Virus & threat protection → Scan options → Full scan.";
+const OFFLINE = "Disconnect that computer from the internet (unplug the network cable or turn off Wi-Fi) so it cannot spread anything or send data out.";
+const ASK = "Ask the person using that computer whether they started this themselves.";
+
+// Plain-English explanation for every detection the server can raise.
+const PLAIN = {
+  "masquerade":       {h:"A program is pretending to be part of Windows",
+                       why:"It has the name of a real Windows file but is stored in the wrong place. Viruses do this to hide.",
+                       steps:[OFFLINE, SCAN, "If the scan finds nothing, ask an IT person to check the computer before using it for banking or passwords."]},
+  "offensive-tool":   {h:"A hacking tool is running",
+                       why:"This kind of tool is used to steal passwords or take control of other computers.",
+                       steps:[OFFLINE, "Stop the program (button below, if available).", "Change the passwords of everyone who uses that computer, from a different, safe computer.", "Call your IT support."]},
+  "ps-obfuscated":    {h:"A hidden command is running",
+                       why:"A script is running with its instructions scrambled so nobody can read them. Honest software rarely does this.",
+                       steps:[ASK, "If nobody knows what it is, stop the program and " + SCAN.charAt(0).toLowerCase() + SCAN.slice(1)]},
+  "lolbin":           {h:"A built-in Windows tool is being misused",
+                       why:"Attackers use Windows' own tools to download and run harmful files, because these tools are trusted.",
+                       steps:[ASK, OFFLINE, SCAN]},
+  "office-child-shell":{h:"A Word or Excel file started a command window",
+                       why:"This usually means a document (often an email attachment) contained a harmful macro.",
+                       steps:["Ask the person which document or email attachment they just opened. Tell them not to open it again.", "Delete that email, and warn colleagues who may have received it.", SCAN]},
+  "script-network":   {h:"A script is talking to the internet",
+                       why:"Scripts that connect to the internet can download malware or send data out.",
+                       steps:[ASK, "If nobody started it, stop the program and " + SCAN.charAt(0).toLowerCase() + SCAN.slice(1)]},
+  "suspicious-path":  {h:"A program is running from a download or temporary folder",
+                       why:"Real installed programs don't normally run from these folders. Downloaded files sometimes do, and so does malware.",
+                       steps:[ASK, "If they don't recognise it, stop the program and delete the file.", SCAN]},
+  "suspicious-port":  {h:"A connection to an address hackers often use",
+                       why:"The computer is talking to a network 'door' (port) that is commonly used by remote-control malware.",
+                       steps:[OFFLINE, SCAN, "Ask an IT person to look at the Network tab in the Expert view."]},
+  "startup-risky":    {h:"Something risky starts every time the computer turns on",
+                       why:"A script or temporary file was set to run automatically. Malware does this to come back after a restart.",
+                       steps:[ASK, "If nobody knows it, remove it: Task Manager → Startup apps → right-click → Disable.", SCAN]},
+  "task-risky":       {h:"A scheduled job runs a risky script",
+                       why:"Windows was told to run a script on a timer. Malware uses this to keep coming back.",
+                       steps:[ASK, "If nobody knows it, ask IT to delete it in Task Scheduler.", SCAN]},
+  "remote-access-tool":{h:"Remote-control software is on this computer",
+                       why:"Apps like AnyDesk or TeamViewer let someone else control the computer. Fine if your IT uses them, but phone scammers use them too.",
+                       steps:[ASK, "If they installed it because someone called them claiming to be 'support', uninstall it, change their passwords and check their bank account.", "If your IT team uses it, choose “It's safe” below."]},
+  "anomaly-new-program":{h:"A program this computer has never run before",
+                       why:"SentinelX learned what is normal for this computer, and this program is new. Often it is just a new app or update.",
+                       steps:[ASK, "If it's an app they installed on purpose, choose “It's safe”.", "If not, stop the program and " + SCAN.charAt(0).toLowerCase() + SCAN.slice(1)]},
+  "anomaly-new-listener":{h:"This computer opened a new network door",
+                       why:"A program started waiting for connections from other computers. New software can do this, and so can backdoors.",
+                       steps:[ASK, "If nobody installed anything new, ask IT to check it."]},
+  "anomaly-new-persistence":{h:"Something new was set to start automatically",
+                       why:"A new startup program or scheduled job appeared. New apps do this, and so does malware.",
+                       steps:[ASK, "If it's something they installed, choose “It's safe”. Otherwise " + SCAN.charAt(0).toLowerCase() + SCAN.slice(1)]},
+  "anomaly-conn-spike":{h:"Unusually busy internet traffic",
+                       why:"This computer suddenly made far more internet connections than usual. It could be a big download, or something sending data out.",
+                       steps:[ASK, "If nothing explains it, " + SCAN.charAt(0).toLowerCase() + SCAN.slice(1)]},
+};
+const plain = a => PLAIN[a.rule] || {h:a.title, why:a.detail, steps:a.action?[a.action]:[]};
+
+function ago(iso){
+  if(!iso) return "never";
+  const s = Math.max(0,(Date.now()-new Date(iso).getTime())/1000);
+  if(s<60) return "just now"; if(s<3600) return Math.floor(s/60)+" min ago";
+  if(s<86400){ const h=Math.floor(s/3600); return h+(h===1?" hour ago":" hours ago"); }
+  const d=Math.floor(s/86400); return d+(d===1?" day ago":" days ago");
+}
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3200); }
+// "PC01\alice" -> "alice"
+const person = u => { const s=(u||"").split("\\"); return s[s.length-1]; };
+const pcName = id => (S.hosts.find(h=>h.id===id)||{}).hostname || "Unknown computer";
+
+async function api(path, opts={}){
+  const r = await fetch(path,{...opts,headers:{"Authorization":"Bearer "+S.token,"Content-Type":"application/json"}});
+  if(r.status===401){ showLogin("That token didn't work. Please sign in again."); throw new Error("unauthorised"); }
+  if(!r.ok){ let m=r.statusText; try{ m=(await r.json()).detail||m }catch{} throw new Error(m); }
+  return r.json();
+}
+
+// ---------------------------------------------------------------- sign-in
+function showLogin(msg){ $("#login").hidden=false; $("#loginErr").textContent=msg||""; $("#tokenIn").focus(); }
+$("#loginForm").addEventListener("submit", async e=>{
+  e.preventDefault(); S.token=$("#tokenIn").value.trim();
+  try{ await api("/api/ping"); try{sessionStorage.setItem("sx_token",S.token)}catch{} $("#login").hidden=true; refresh(); }
+  catch(err){ $("#loginErr").textContent = err.message==="unauthorised" ? "That token didn't work. Check for missing characters." : err.message; }
+});
+$("#lockBtn").onclick=()=>{ try{sessionStorage.removeItem("sx_token")}catch{} S.token=null; showLogin(); };
+$("#themeBtn").onclick=()=>{
+  const cur=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  const next=cur==="dark"?"light":"dark"; document.documentElement.dataset.theme=next; try{localStorage.setItem("sx_theme",next)}catch{}
+};
+
+// ---------------------------------------------------------------- data
+async function refresh(){
+  if(!S.token) return showLogin();
+  try{
+    const [hosts, alerts] = await Promise.all([api("/api/hosts"), api("/api/alerts?status=all&limit=500")]);
+    S.hosts=hosts; S.alerts=alerts; render();
+    $("#foot").textContent = "Updated "+new Date().toLocaleTimeString()+". This page refreshes by itself every 15 seconds.";
+  }catch(e){ if(e.message!=="unauthorised") toast("Couldn't reach the server: "+e.message); }
+}
+
+const isActive = a => a.status==="open" || a.status==="acknowledged";
+
+// How is this computer doing, in one word?
+function pcState(h){
+  // Open problems win over "offline": a switched-off PC can still be infected.
+  const st=h.open_alerts||{};
+  if(st.critical) return {cls:"u-now",   label:"Needs help now"};
+  if(st.high)     return {cls:"u-today", label:"Needs a look today"};
+  if(st.medium)   return {cls:"u-soon",  label:"Check this week"};
+  if(!h.online)   return {cls:"u-off",   label:"Not reporting"};
+  if(h.learning)  return {cls:"u-info",  label:"Getting to know it"};
+  return {cls:"u-safe", label:"Looks safe"};
+}
+
+// ---------------------------------------------------------------- render
+function render(){ renderAnswer(); renderTodo(); renderPcs(); renderLegend(); renderHandled(); }
+
+function renderAnswer(){
+  // Count everything not yet fixed (including things someone is looking into),
+  // so the headline never sounds calmer than the most urgent card below it.
+  const act = S.alerts.filter(isActive);
+  const n = s => act.filter(a=>a.severity===s).length;
+  const urgent = n("critical")+n("high"), check = n("medium");
+  const looking = act.filter(a=>a.status==="acknowledged").length;
+  const on = S.hosts.filter(h=>h.online).length, total=S.hosts.length;
+  const sub = `SentinelX is watching ${total} computer${total===1?"":"s"}. ${on} ${on===1?"is":"are"} switched on and reporting right now.`
+    + (looking?` ${looking} problem${looking===1?" is":"s are"} already being looked into.`:"");
+  let cls, icon, title;
+  if(!total){ cls="u-info"; icon="i"; title="No computers connected yet"; }
+  else if(n("critical")){ cls="u-now"; icon="!"; title=`${urgent} problem${urgent===1?" needs":"s need"} you now`; }
+  else if(urgent){ cls="u-today"; icon="!"; title=`${urgent} thing${urgent===1?" needs":"s need"} a look today`; }
+  else if(check){ cls="u-soon"; icon="?"; title=`Nothing urgent. ${check} thing${check===1?"":"s"} to check when you have time`; }
+  else { cls="u-safe"; icon="✓"; title="All clear. Your computers look safe"; }
+  $("#answer").innerHTML = `<div class="answer ${cls}"><div class="icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">${
+      icon==="✓"?'<path d="m5 12 5 5 9-10"/>':icon==="!"?'<path d="M12 5v9M12 19h.01"/>':icon==="?"?'<path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.7M12 18h.01"/>':'<path d="M12 11v7M12 6h.01"/>'
+    }</svg></div><div><h1>${esc(title)}</h1><p>${!total?"Install the SentinelX agent on a computer and it will appear here within a minute.":esc(sub)}</p></div></div>`;
+}
+
+function renderTodo(){
+  let list = S.alerts.filter(isActive);
+  if(S.pc) list = list.filter(a=>a.host_id===S.pc);
+  // Most urgent first; things someone is already looking at go below new ones of the same level.
+  list.sort((a,b)=>(URGENCY[b.severity]?.rank||0)-(URGENCY[a.severity]?.rank||0) || (a.status==="acknowledged")-(b.status==="acknowledged"));
+  const note = S.pc ? `<div class="filter-note">Showing only <b>${esc(pcName(S.pc))}</b>. <button id="showAll">Show all computers</button></div>` : "";
+  if(!list.length){
+    $("#todo").innerHTML = note + `<div class="empty"><strong>Nothing to do</strong>${S.pc?"This computer has no open problems.":"No open problems on any computer."}</div>`;
+  } else {
+    $("#todo").innerHTML = note + list.map(card).join("");
+  }
+  const sa=$("#showAll"); if(sa) sa.onclick=()=>{ S.pc=null; render(); };
+  wireCards();
+}
+
+function card(a){
+  const u = URGENCY[a.severity]||URGENCY.low, p=plain(a), proc=a.process||{};
+  const host = S.hosts.find(h=>h.id===a.host_id)||{};
+  const who = a.username ? ` · used by <b>${esc(person(a.username))}</b>` : "";
+  const canStop = proc.pid && host.allow_actions && host.online;
+  const asking = S.asking===a.id;
+  return `<article class="card ${u.cls} ${a.status==="acknowledged"?"looking":""}" data-id="${a.id}">
+    <span class="pill">${u.label}</span>${a.status==="acknowledged"?'<span class="status-note">Someone is looking into this</span>':""}
+    <h3>${esc(p.h)}</h3>
+    <div class="where">On <b>${esc(a.hostname||pcName(a.host_id))}</b>${who}${proc.name?` · program <b>${esc(proc.name)}</b>`:""} · first noticed ${ago(a.first_seen)}</div>
+    <p class="why">${esc(p.why)}</p>
+    ${p.steps.length?`<details class="steps" data-steps="${a.id}" ${S.open.has(a.id)?"open":""}><summary>What should I do?</summary><ol>${p.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></details>`:""}
+    <details class="tech"><summary>Technical details (for IT)</summary><dl>
+      <dt>Detection</dt><dd>${esc(a.title)}</dd>
+      <dt>Explanation</dt><dd>${esc(a.detail)}</dd>
+      ${proc.pid?`<dt>Process ID</dt><dd class="mono">${proc.pid}</dd>`:""}
+      ${proc.exe?`<dt>File</dt><dd class="mono">${esc(proc.exe)}</dd>`:""}
+      ${proc.cmdline?`<dt>Command</dt><dd class="mono">${esc(proc.cmdline)}</dd>`:""}
+      <dt>Rule</dt><dd class="mono">${esc(a.rule)}</dd>
+      <dt>Seen</dt><dd>${a.count} time${a.count===1?"":"s"}, last ${ago(a.last_seen)}</dd>
+    </dl></details>
+    <div class="btns">
+      <button class="btn primary" data-set="resolved">I've fixed it</button>
+      ${a.status!=="acknowledged"?`<button class="btn" data-set="acknowledged">I'm looking into it</button>`:""}
+      <button class="btn" data-safe>It's safe, stop warning me</button>
+      ${canStop?`<button class="btn danger" data-stop>Stop this program</button>`:""}
+    </div>
+    ${asking?`<div class="ask" role="group" aria-label="Where should this warning stop?"><p>Stop this warning where?</p>
+      <div class="btns" style="margin-top:0"><button class="btn" data-fp="host">Only on ${esc(a.hostname||"this computer")}</button>
+      <button class="btn" data-fp="fleet">On every computer</button><button class="btn ghost" data-cancel>Cancel</button></div></div>`:""}
+  </article>`;
+}
+
+function wireCards(){
+  document.querySelectorAll("#todo .card").forEach(el=>{
+    const id=+el.dataset.id, a=S.alerts.find(x=>x.id===id);
+    el.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>setStatus(id,{status:b.dataset.set},
+      b.dataset.set==="resolved"?"Marked as fixed. You'll find it under “Already handled”.":"Noted. It stays on the list until it's fixed."));
+    const safe=el.querySelector("[data-safe]"); if(safe) safe.onclick=()=>{ S.asking=id; renderTodo(); el.ownerDocument.querySelector(`.card[data-id="${id}"] [data-fp]`)?.focus(); };
+    const cancel=el.querySelector("[data-cancel]"); if(cancel) cancel.onclick=()=>{ S.asking=null; renderTodo(); };
+    el.querySelectorAll("[data-fp]").forEach(b=>b.onclick=()=>{ S.asking=null;
+      setStatus(id,{status:"false_positive",suppress_scope:b.dataset.fp},"Got it. You won't be warned about this again"+(b.dataset.fp==="fleet"?" on any computer.":" on this computer.")); });
+    const det=el.querySelector("details.steps"); if(det) det.ontoggle=()=>{ det.open?S.open.add(id):S.open.delete(id); };
+    const stop=el.querySelector("[data-stop]"); if(stop) stop.onclick=async()=>{
+      const p=a.process;
+      if(!confirm(`Close “${p.name}” on ${a.hostname}?\n\nIf the person has unsaved work in that program, it will be lost.`)) return;
+      try{ await api(`/api/hosts/${encodeURIComponent(a.host_id)}/actions`,{method:"POST",body:JSON.stringify({type:"kill_process",pid:p.pid,name:p.name,create_time:p.create_time,alert_id:a.id})});
+           toast("Sent. The program will be closed within 30 seconds."); }catch(e){ toast("Couldn't do that: "+e.message); }
+    };
+  });
+}
+
+function renderPcs(){
+  if(!S.hosts.length){ $("#pcs").innerHTML=`<div class="empty" style="grid-column:1/-1"><strong>No computers yet</strong>Install the agent on a computer and it appears here.</div>`; return; }
+  $("#pcs").innerHTML = S.hosts.map(h=>{
+    const s=pcState(h), u=(h.users[0]||{}).name;
+    return `<button class="pc ${s.cls}" data-id="${esc(h.id)}" aria-pressed="${S.pc===h.id}">
+      <span class="name">${esc(h.hostname)}</span>
+      <span class="who">${u?"Used by "+esc(person(u)):"Nobody signed in"}</span>
+      <span class="state"><i></i>${s.label}</span>
+      <span class="seen">${h.online?"On and reporting":"Last heard from "+ago(h.last_seen)}</span>
+    </button>`;
+  }).join("");
+  document.querySelectorAll(".pc").forEach(b=>b.onclick=()=>{
+    S.pc = S.pc===b.dataset.id ? null : b.dataset.id; render();
+    $("#h-todo").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  });
+}
+
+function renderLegend(){
+  if($("#legend").childElementCount) return;
+  $("#legend").innerHTML = Object.values(URGENCY).map(u=>`<li class="${u.cls}"><span class="pill">${u.label}</span><br>${u.key}</li>`).join("")
+    + `<li class="u-safe"><span class="pill">Looks safe</span><br>No open problems on this computer.</li>`
+    + `<li class="u-off"><span class="pill">Not reporting</span><br>Switched off, or SentinelX isn't running on it.</li>`;
+}
+
+function renderHandled(){
+  const done = S.alerts.filter(a=>!isActive(a)).sort((a,b)=>b.last_seen.localeCompare(a.last_seen)).slice(0,50);
+  $("#handledSum").textContent = `Already handled (${done.length})`;
+  $("#handled").innerHTML = done.length ? done.map(a=>`<div class="done-row"><div>${esc(plain(a).h)}
+      <small>${esc(a.hostname||"")} · ${a.status==="resolved"?"marked as fixed":"marked as safe"}</small></div>
+      <button class="btn" data-reopen="${a.id}">Put back on the list</button></div>`).join("")
+    : `<p class="muted">Nothing yet. Problems you mark as fixed or safe will appear here.</p>`;
+  document.querySelectorAll("[data-reopen]").forEach(b=>b.onclick=()=>setStatus(+b.dataset.reopen,{status:"open"},"Back on the list."));
+}
+
+async function setStatus(id, body, msg){
+  try{ await api(`/api/alerts/${id}/status`,{method:"POST",body:JSON.stringify(body)}); toast(msg); refresh(); }
+  catch(e){ toast("Couldn't save that: "+e.message); }
+}
+
+refresh();
+// Auto-refresh, but never while someone is choosing an option.
+setInterval(()=>{ if(S.token && !document.hidden && S.asking===null) refresh(); }, 15000);
+</script>
+</body>
+</html>
