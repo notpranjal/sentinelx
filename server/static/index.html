@@ -162,6 +162,7 @@ footer{padding:20px 0 40px;color:var(--faint);font-size:14px}
 <header>
   <div class="wrap">
     <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>SentinelX</div>
+    <a class="link-btn" href="/commands" title="Every command run on your computers, explained">Commands</a>
     <a class="link-btn" href="/advanced" title="Full technical console for IT staff">Expert view</a>
     <button class="link-btn" id="themeBtn" aria-label="Switch light or dark mode">Dark / light</button>
     <button class="link-btn" id="lockBtn">Sign out</button>
@@ -258,6 +259,15 @@ const PLAIN = {
   "anomaly-new-persistence":{h:"Something new was set to start automatically",
                        why:"A new startup program or scheduled job appeared. New apps do this, and so does malware.",
                        steps:[ASK, "If it's something they installed, choose “It's safe”. Otherwise " + SCAN.charAt(0).toLowerCase() + SCAN.slice(1)]},
+  "command-threat":   {h:"A dangerous command was run",
+                       why:"Someone or something ran a command that matches a known attack technique. The Commands page shows exactly what it does.",
+                       steps:["Open the Commands page (button below) and read the command and the explanation.", ASK, "If nobody started it, press “Stop this command”, then " + OFFLINE.charAt(0).toLowerCase() + OFFLINE.slice(1), SCAN]},
+  "command-remote":   {h:"Someone ran a command from another computer",
+                       why:"A command arrived over the network (remote control, PowerShell Remoting, PsExec, SSH or Remote Desktop) instead of being typed at the computer.",
+                       steps:["Check with your IT team whether they were working on this computer.", "If nobody was, open the Commands page and stop the command, then " + OFFLINE.charAt(0).toLowerCase() + OFFLINE.slice(1), "Change the passwords of the accounts on that computer, from a different computer."]},
+  "command-remote-access": {h:"Someone may be able to see or control a computer",
+                       why:"A screen-sharing or remote-control program was started, or a setting was changed so other computers can connect in. Tech-support scammers often ask people to do exactly this.",
+                       steps:["Ask the person using that computer whether they started it, and who is on the other end.", "If they don't know, open the Commands page and press “Stop this command”, then " + OFFLINE.charAt(0).toLowerCase() + OFFLINE.slice(1), SCAN]},
   "anomaly-conn-spike":{h:"Unusually busy internet traffic",
                        why:"This computer suddenly made far more internet connections than usual. It could be a big download, or something sending data out.",
                        steps:[ASK, "If nothing explains it, " + SCAN.charAt(0).toLowerCase() + SCAN.slice(1)]},
@@ -385,6 +395,7 @@ function card(a){
       ${a.status!=="acknowledged"?`<button class="btn" data-set="acknowledged">I'm looking into it</button>`:""}
       <button class="btn" data-safe>It's safe, stop warning me</button>
       ${canStop?`<button class="btn danger" data-stop>Stop this program</button>`:""}
+      ${a.source==="command"?`<a class="btn" style="text-decoration:none;color:inherit" href="/commands?pc=${encodeURIComponent(a.host_id)}${a.rule==="command-threat"?"&view=all":""}">Open the Commands page</a>`:""}
     </div>
     ${asking?`<div class="ask" role="group" aria-label="Where should this warning stop?"><p>Stop this warning where?</p>
       <div class="btns" style="margin-top:0"><button class="btn" data-fp="host">Only on ${esc(a.hostname||"this computer")}</button>
@@ -404,11 +415,21 @@ function wireCards(){
     const det=el.querySelector("details.steps"); if(det) det.ontoggle=()=>{ det.open?S.open.add(id):S.open.delete(id); };
     const stop=el.querySelector("[data-stop]"); if(stop) stop.onclick=async()=>{
       const p=a.process;
-      if(!confirm(`Close “${p.name}” on ${a.hostname}?\n\nIf the person has unsaved work in that program, it will be lost.`)) return;
+      if(!armed(stop, `Click again to close ${p.name} (unsaved work is lost)`)) return;
       try{ await api(`/api/hosts/${encodeURIComponent(a.host_id)}/actions`,{method:"POST",body:JSON.stringify({type:"kill_process",pid:p.pid,name:p.name,create_time:p.create_time,alert_id:a.id})});
-           toast("Sent. The program will be closed within 30 seconds."); }catch(e){ toast("Couldn't do that: "+e.message); }
+           stop.disabled=true; stop.textContent="Close request sent";
+           toast("Sent. The program will be closed within a few seconds."); }catch(e){ toast("Couldn't do that: "+e.message); }
     };
   });
+}
+
+// Two-step button instead of a confirm() pop-up (some browsers block pop-ups and answer "Cancel"):
+// the first click changes the label to a question, a second click within 6 seconds goes ahead.
+function armed(btn, question){
+  if(btn.dataset.armed) return true;
+  btn.dataset.armed="1"; const orig=btn.textContent; btn.textContent=question;
+  setTimeout(()=>{ if(btn.isConnected && btn.dataset.armed){ delete btn.dataset.armed; btn.textContent=orig; } },6000);
+  return false;
 }
 
 function renderPcs(){

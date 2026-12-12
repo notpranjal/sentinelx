@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SentinelX – Commands</title>
+<style>
+:root{
+  --bg:#f5f4f0; --panel:#ffffff; --soft:#faf9f6; --line:#e3e0d8; --text:#1b1d21; --muted:#5a5f68; --faint:#878c94;
+  --accent:#1f5fd1; --accent-ink:#fff; --focus:#1f5fd1;
+  --now:#b3123f; --now-bg:#fde7ed; --soon:#8a5a00; --soon-bg:#fff4d4; --info:#35619b; --info-bg:#e7eef8;
+  --safe:#17794a; --safe-bg:#e2f4ea; --off:#8d939b; --code:#f1efe9;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101214; --panel:#171a1e; --soft:#13161a; --line:#272c33; --text:#e8eaed; --muted:#a2a8b1; --faint:#737a84;
+  --accent:#6aa2ff; --accent-ink:#081224; --focus:#8bb6ff;
+  --now:#ff6b93; --now-bg:#3b1522; --soon:#f0bf4c; --soon-bg:#33290f; --info:#8db2e6; --info-bg:#18263a;
+  --safe:#4fd48c; --safe-bg:#12301f; --off:#5f666f; --code:#0e1013;
+}}
+:root[data-theme="dark"]{
+  --bg:#101214; --panel:#171a1e; --soft:#13161a; --line:#272c33; --text:#e8eaed; --muted:#a2a8b1; --faint:#737a84;
+  --accent:#6aa2ff; --accent-ink:#081224; --focus:#8bb6ff;
+  --now:#ff6b93; --now-bg:#3b1522; --soon:#f0bf4c; --soon-bg:#33290f; --info:#8db2e6; --info-bg:#18263a;
+  --safe:#4fd48c; --safe-bg:#12301f; --off:#5f666f; --code:#0e1013;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.muted{color:var(--muted)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.v-threat{--c:var(--now);--cb:var(--now-bg)} .v-suspicious{--c:var(--soon);--cb:var(--soon-bg)}
+.v-normal{--c:var(--safe);--cb:var(--safe-bg)}
+
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:8px;min-height:60px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;margin-right:auto;color:var(--text);text-decoration:none}
+.brand svg{color:var(--accent)}
+nav.pages{display:flex;gap:4px}
+nav.pages a{padding:6px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:15px}
+nav.pages a[aria-current="page"]{background:var(--soft);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+.link-btn{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--muted);text-decoration:none;font-size:14px}
+.link-btn:hover{color:var(--text);border-color:var(--muted)}
+
+h1{font-size:clamp(24px,3.4vw,32px);margin:28px 0 4px;line-height:1.2}
+.lede{margin:0 0 18px;color:var(--muted);max-width:68ch}
+.pcs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 14px;cursor:pointer;font-size:14px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:color-mix(in srgb,var(--accent) 12%,var(--panel));font-weight:600}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--off)} .chip i.on{background:var(--safe)}
+.chip .n{font-variant-numeric:tabular-nums;font-weight:700;color:var(--c,inherit)}
+
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 6px}
+.tally div{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:12px 16px}
+.tally b{display:block;font-size:28px;line-height:1.1;color:var(--c);font-variant-numeric:tabular-nums}
+.tally span{font-size:14px;color:var(--muted)}
+.views{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin:18px 0 0;flex-wrap:wrap}
+.views button{border:0;background:none;border-radius:9px;padding:8px 14px;cursor:pointer;color:var(--muted);font-weight:600;font-size:15px}
+.views button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 6px}
+.group{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:block}
+.group:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.group[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.group b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.group .gt{display:block;font-weight:600;font-size:15px;margin-top:2px}
+.group small{display:block;color:var(--muted);font-size:13.5px;line-height:1.4;margin-top:2px}
+.group .open{color:var(--now);font-weight:700}
+.others{font-size:14.5px;color:var(--muted);margin:10px 0 0}
+.others button{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline}
+.access-tag{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;color:var(--now);background:var(--now-bg);border:1px solid color-mix(in srgb,var(--now) 45%,var(--line))}
+.notice{background:var(--info-bg);border:1px solid color-mix(in srgb,var(--info) 30%,var(--line));border-radius:10px;padding:10px 14px;margin:12px 0;font-size:15px}
+.cover summary{cursor:pointer}
+.cover ul{margin:8px 0 0;padding-left:18px} .cover li{margin:4px 0}
+.notice code{font-family:var(--mono);font-size:13px;background:var(--panel);padding:1px 5px;border-radius:4px}
+
+section{margin:30px 0}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:21px;margin:0}
+.sec-h .hint{font-size:14px;color:var(--muted)}
+
+/* attention cards */
+.card{background:var(--panel);border:1px solid color-mix(in srgb,var(--c) 40%,var(--line));border-left:6px solid var(--c);border-radius:12px;padding:18px 20px;margin-bottom:12px;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 8%,transparent)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--c);background:var(--cb);padding:3px 10px;border-radius:999px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.origin{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
+.origin.remote,.origin.document{color:var(--now);border-color:color-mix(in srgb,var(--now) 45%,var(--line));background:var(--now-bg)}
+.run{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.run.live{color:var(--now);font-weight:700}
+.run.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--now);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.cmd{font-family:var(--mono);font-size:13.5px;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:12px 0;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto}
+.card h3{font-size:18px;margin:0;line-height:1.35}
+.lbl{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);margin:12px 0 2px}
+.card ul{margin:2px 0 0;padding-left:20px} .card li{margin:3px 0}
+.meta{font-size:14px;color:var(--muted);margin-top:12px}
+.meta b{color:var(--text);font-weight:600}
+.chain{font-family:var(--mono);font-size:12.5px;color:var(--faint);margin-top:4px;word-break:break-all}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:600;font-size:15px}
+.btn:hover{border-color:var(--muted)}
+.btn.stop{background:var(--now);border-color:var(--now);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.stop:disabled{background:var(--soft);color:var(--faint);border-color:var(--line);opacity:1}
+.ask{margin-top:14px;padding:14px 16px;border-radius:10px;border:2px solid var(--now);background:var(--now-bg)}
+.ask p{margin:0 0 10px;font-weight:600}
+.ask .btns{margin-top:0}
+.result{margin-top:12px;padding:10px 14px;border-radius:10px;font-size:15px;border:1px solid var(--line)}
+.result.ok{background:var(--safe-bg);border-color:color-mix(in srgb,var(--safe) 40%,var(--line))}
+.result.bad{background:var(--soon-bg);border-color:color-mix(in srgb,var(--soon) 40%,var(--line))}
+.result.wait{background:var(--info-bg)}
+.why-off{font-size:13px;color:var(--faint);margin-top:8px}
+.trust{margin-top:14px;padding:12px 14px;background:var(--soft);border:1px solid var(--line);border-radius:10px;font-size:15px}
+.trust-sum{cursor:pointer;font-weight:600;font-size:18px}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.trow:last-child{border-bottom:0}
+.trow small{display:block;color:var(--muted)}
+
+/* all commands list */
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.search{flex:1 1 240px;max-width:380px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:4px 14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px;cursor:pointer;align-items:start}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--soft)}
+.row .dot{width:10px;height:10px;border-radius:50%;background:var(--c);margin-top:7px}
+.row .c{font-family:var(--mono);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.row .w{font-size:14.5px;display:block;margin-top:1px}
+.row .m{font-size:13px;color:var(--muted);display:block;margin-top:2px}
+.row .t{font-size:13px;color:var(--faint);white-space:nowrap;text-align:right}
+.row.reviewed{opacity:.6}
+.expand{padding:0 16px 14px 40px;border-bottom:1px solid var(--line);background:var(--soft)}
+.expand .cmd{margin-top:0}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
+.more{display:block;margin:12px auto 0}
+footer{padding:20px 0 40px;color:var(--faint);font-size:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{opacity:1}
+
+.login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:30;padding:16px}
+.login[hidden]{display:none}
+.login form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px;width:100%;max-width:420px}
+.login h2{font-size:22px;margin:12px 0 6px}
+.login label{display:block;font-weight:600;margin-top:18px}
+.login input{width:100%;margin:6px 0 10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-family:var(--mono);font-size:14px}
+.err{color:var(--now);font-size:14px;min-height:20px}
+
+@media (max-width:600px){
+  .wrap{padding:0 14px}
+  header .wrap{padding-top:10px;padding-bottom:10px;gap:6px}
+  .brand{flex-basis:100%}
+  nav.pages a,.link-btn{padding:5px 9px;font-size:13px}
+  .views{display:flex;width:100%;flex-wrap:nowrap} .views button{flex:1 1 0;padding:8px 10px;font-size:14px;line-height:1.3}
+  .groups{grid-template-columns:1fr} .group b{font-size:22px;display:inline;margin-right:8px} .group .gt{display:inline}
+  .tally{gap:6px} .tally div{padding:10px 12px} .tally b{font-size:22px} .tally span{font-size:12.5px}
+  .card{padding:16px}
+  .btn{flex:1 1 auto}
+  .row{grid-template-columns:10px minmax(0,1fr);padding:12px 14px}
+  .row .t{grid-column:2;text-align:left}
+  .expand{padding:0 14px 14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="login" id="login" hidden>
+  <form id="loginForm">
+    <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>SentinelX</div>
+    <h2>Sign in</h2>
+    <div class="muted">Your password is the <b>admin token</b>, found in <span style="font-family:var(--mono);font-size:13px">server/data/config.json</span>.</div>
+    <label for="tokenIn">Admin token</label>
+    <input id="tokenIn" type="password" autocomplete="off">
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn" style="width:100%;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">Sign in</button>
+  </form>
+</div>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>SentinelX</a>
+    <nav class="pages" aria-label="Pages"><a href="/">Overview</a><a href="/commands" aria-current="page">Commands</a></nav>
+    <a class="link-btn" href="/advanced">Expert view</a>
+    <button class="link-btn" id="themeBtn" aria-label="Switch light or dark mode">Dark / light</button>
+    <button class="link-btn" id="lockBtn">Sign out</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="views" role="group" aria-label="What to show">
+    <button data-view="remote">Remote access &amp; screen sharing</button><button data-view="all">All commands</button>
+  </div>
+  <h1 id="title">Commands run on your computers</h1>
+  <p class="lede" id="lede"></p>
+  <div class="pcs" id="pcs" role="group" aria-label="Choose a computer"></div>
+  <div class="tally" id="tally"></div>
+  <div class="groups" id="groups" role="group" aria-label="Kind of remote access"></div>
+  <div class="others" id="others"></div>
+  <div id="notice"></div>
+
+  <section aria-labelledby="h-att">
+    <div class="sec-h"><h2 id="h-att">Needs your attention</h2><span class="hint">Dangerous first. Remote commands are marked in red.</span></div>
+    <div id="attention"></div>
+  </section>
+
+  <section aria-labelledby="h-all">
+    <div class="sec-h"><h2 id="h-all">All commands</h2><span class="hint">Newest first · click one for details</span></div>
+    <div class="tools">
+      <input class="search" id="q" type="search" placeholder="Search commands, users or descriptions" aria-label="Search commands">
+      <div id="filters" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    </div>
+    <div id="all"></div>
+  </section>
+
+  <section aria-labelledby="h-trust">
+    <details id="trustBox"><summary id="h-trust" class="trust-sum">Trusted programs</summary><div id="trusted"></div></details>
+  </section>
+</main>
+<footer class="wrap" id="foot"></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const S = { token:null, hosts:[], cmds:[], counts:{}, access:{}, pc:null, confirm:null, results:{}, view:"remote", group:null, filter:"all", q:"", open:null, limit:300, busy:new Set() };
+try { S.token = sessionStorage.getItem("sx_token"); } catch {}
+try { const t = localStorage.getItem("sx_theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+try { const u=new URLSearchParams(location.search); S.pc=u.get("pc"); if(u.get("view")==="all") S.view="all"; } catch {}
+// The three kinds of remote access, in plain words.
+const GROUPS = {
+  screen:  {title:"Screen sharing", tag:"Screen sharing", desc:"Someone can see, and often control, the screen: AnyDesk, TeamViewer, Quick Assist, screen capture."},
+  control: {title:"Remote control & commands", tag:"Remote control", desc:"Commands sent from another computer, remote sessions, and Remote Desktop connections."},
+  door:    {title:"Ways in opened", tag:"Opens a way in", desc:"Settings changed so other computers can connect in: Remote Desktop switched on, tunnels, firewall opened."},
+};
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const VERDICT = { threat:{label:"Dangerous", cls:"v-threat"}, suspicious:{label:"Suspicious", cls:"v-suspicious"}, normal:{label:"Normal", cls:"v-normal"} };
+const FILTERS = [["all","All"],["threat","Dangerous"],["suspicious","Suspicious"],["normal","Normal"],["remote","From another computer"],["typed","PowerShell commands"]];
+const person = u => { const s=(u||"").split("\\"); return s[s.length-1]; };
+
+function ago(iso){
+  if(!iso) return "";
+  const s=Math.max(0,(Date.now()-new Date(iso).getTime())/1000);
+  if(s<60) return "just now"; if(s<3600) return Math.floor(s/60)+" min ago";
+  if(s<86400){const h=Math.floor(s/3600);return h+(h===1?" hour ago":" hours ago");}
+  return new Date(iso).toLocaleString();
+}
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3600); }
+
+async function api(path, opts={}){
+  const r = await fetch(path,{...opts,headers:{"Authorization":"Bearer "+S.token,"Content-Type":"application/json"}});
+  if(r.status===401){ showLogin("That token didn't work. Please sign in again."); throw new Error("unauthorised"); }
+  if(!r.ok){ let m=r.statusText; try{ m=(await r.json()).detail||m }catch{} throw new Error(m); }
+  return r.json();
+}
+function showLogin(msg){ $("#login").hidden=false; $("#loginErr").textContent=msg||""; $("#tokenIn").focus(); }
+$("#loginForm").addEventListener("submit", async e=>{
+  e.preventDefault(); S.token=$("#tokenIn").value.trim();
+  try{ await api("/api/ping"); try{sessionStorage.setItem("sx_token",S.token)}catch{} $("#login").hidden=true; refresh(); }
+  catch(err){ $("#loginErr").textContent = err.message==="unauthorised"?"That token didn't work.":err.message; }
+});
+$("#lockBtn").onclick=()=>{ try{sessionStorage.removeItem("sx_token")}catch{} S.token=null; showLogin(); };
+$("#themeBtn").onclick=()=>{
+  const cur=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  const next=cur==="dark"?"light":"dark"; document.documentElement.dataset.theme=next; try{localStorage.setItem("sx_theme",next)}catch{}
+};
+let qTimer; $("#q").addEventListener("input",()=>{ clearTimeout(qTimer); qTimer=setTimeout(()=>{ S.q=$("#q").value.trim(); refresh(); },250); });
+
+async function refresh(){
+  if(!S.token) return showLogin();
+  try{
+    const p=new URLSearchParams({limit:S.limit}); if(S.pc) p.set("host",S.pc); if(S.q) p.set("q",S.q);
+    if(S.view==="remote") p.set("access", S.group||"any");
+    const [hosts, data, trusted] = await Promise.all([api("/api/hosts"), api("/api/commands?"+p), api("/api/trusted-programs")]);
+    S.hosts=hosts; S.cmds=data.commands; S.counts=data.open_counts||{}; S.access=data.access_counts||{}; S.trusted=trusted;
+    render();
+    $("#foot").textContent="Updated "+new Date().toLocaleTimeString()+". New commands appear within a few seconds; this page refreshes every 5 seconds.";
+  }catch(e){ if(e.message!=="unauthorised") toast("Couldn't reach the server: "+e.message); }
+}
+
+function render(){ renderView(); renderPcs(); renderTally(); renderGroups(); renderNotice(); renderAttention(); renderFilters(); renderAll(); renderTrusted(); }
+
+function setUrl(){
+  const u=new URLSearchParams(); if(S.pc) u.set("pc",S.pc); if(S.view==="all") u.set("view","all");
+  try{ history.replaceState(null,"",u.toString()?"?"+u:location.pathname); }catch{}
+}
+function renderView(){
+  const remote=S.view==="remote";
+  document.querySelectorAll("[data-view]").forEach(b=>{ b.setAttribute("aria-pressed", String(b.dataset.view===S.view));
+    b.onclick=()=>{ if(S.view===b.dataset.view) return; S.view=b.dataset.view; S.group=null; S.filter="all"; S.open=null; setUrl(); refresh(); }; });
+  $("#title").textContent = remote ? "Who can see or control your computers" : "Commands run on your computers";
+  $("#lede").textContent = remote
+    ? "Only commands that share a screen, control a computer from somewhere else, or open a way in for other computers. Anything you don't recognise, stop it."
+    : "Every command started on a monitored computer: typed in a terminal, run by a script, or sent from another computer. SentinelX explains what each one does and puts the dangerous ones at the top.";
+  $("#tally").hidden = remote; $("#groups").hidden = !remote; $("#others").hidden = !remote;
+  $("#h-all").textContent = remote ? (S.group ? GROUPS[S.group].title : "All remote-access commands") : "All commands";
+  $("#filters").hidden = remote;
+  document.title = remote ? "SentinelX – Remote access" : "SentinelX – Commands";
+}
+function renderGroups(){
+  if(S.view!=="remote") return;
+  $("#groups").innerHTML = Object.entries(GROUPS).map(([k,g])=>{ const n=S.access[k]||{all:0,open:0};
+    return `<button class="group" data-group="${k}" aria-pressed="${S.group===k}"><b>${n.all}</b><span class="gt">${g.title}</span>
+      <small>${n.open?`<span class="open">${n.open} to check</span> · `:""}${g.desc}</small></button>`; }).join("");
+  document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>{ S.group=S.group===b.dataset.group?null:b.dataset.group; S.open=null; refresh(); });
+  const accessOpen=Object.values(S.access).reduce((a,n)=>a+(n.open||0),0);
+  const others=Math.max(0,(S.counts.threat||0)+(S.counts.suspicious||0)-accessOpen);
+  $("#others").innerHTML = others ? `${others} other dangerous or suspicious command${others===1?" isn't":"s aren't"} shown here because ${others===1?"it doesn't":"they don't"} involve remote access. <button id="showAll">Show all commands</button>` : "";
+  const sa=$("#showAll"); if(sa) sa.onclick=()=>{ S.view="all"; S.group=null; setUrl(); refresh(); };
+}
+
+function renderTrusted(){
+  const t=S.trusted||[];
+  $("#h-trust").textContent=`Trusted programs (${t.length})`;
+  $("#trusted").innerHTML = t.length ? t.map(x=>`<div class="trow"><div><b>${esc(x.program)}</b>
+      <small>${x.host_id?"On "+esc(x.hostname||"one computer"):"On every computer"} · commands it starts are recorded but not flagged</small></div>
+      <button class="btn" data-untrust="${x.id}">Stop trusting</button></div>`).join("")
+    : `<p class="muted">None. When a tool you use on purpose (such as a developer tool) keeps getting flagged, choose “Always trust it” on one of its commands.</p>`;
+  document.querySelectorAll("[data-untrust]").forEach(b=>b.onclick=async()=>{
+    try{ await api(`/api/suppressions/${b.dataset.untrust}`,{method:"DELETE"}); toast("No longer trusted. New commands from it will be checked again."); refresh(); }
+    catch(e){ toast("Couldn't do that: "+e.message); }
+  });
+}
+
+function renderPcs(){
+  const chips=[`<button class="chip" data-pc="" aria-pressed="${!S.pc}">All computers</button>`]
+    .concat(S.hosts.map(h=>`<button class="chip" data-pc="${esc(h.id)}" aria-pressed="${S.pc===h.id}"><i class="${h.online?"on":""}" aria-hidden="true"></i>${esc(h.hostname)}</button>`));
+  $("#pcs").innerHTML=chips.join("");
+  document.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>{ S.pc=b.dataset.pc||null; S.open=null; setUrl(); refresh(); });
+}
+
+function renderTally(){
+  const c=S.counts;
+  $("#tally").innerHTML = ["threat","suspicious","normal"].map(v=>`<div class="${VERDICT[v].cls}"><b>${c[v]||0}</b><span>${
+    v==="threat"?"dangerous, not yet reviewed":v==="suspicious"?"suspicious, not yet reviewed":"normal commands"}</span></div>`).join("");
+}
+
+function renderNotice(){
+  const hs = S.pc ? S.hosts.filter(h=>h.id===S.pc) : S.hosts;
+  const off = hs.filter(h=>!h.allow_actions).map(h=>h.hostname);
+  let html = off.length ? `<div class="notice">The <b>Stop</b> button is switched off on ${esc(off.join(", "))}.
+    To allow it, start the agent there with <code>--allow-actions</code>.</div>` : "";
+  // Be honest about coverage: what each computer's agent can actually see.
+  const cap = hs.filter(h=>h.capture);
+  if(S.pc && cap.length){
+    const c=cap[0].capture, ok=v=>v==="ok";
+    const rows=[
+      ["Live watch", true, `Checks for new commands every ${c.live_watch_ms} ms. Catches nearly everything, but a command that finishes in a few milliseconds can slip through.`],
+      ["PowerShell log", ok(c.powershell_log), ok(c.powershell_log)
+        ? "On. Every PowerShell command is recorded by Windows, including commands typed in a remote PowerShell session."
+        : `Not available (${esc(c.powershell_log)}). Turn it on with tools/enable-command-logging.ps1.`],
+      ["Process log", ok(c.process_log), ok(c.process_log)
+        ? "On. Windows records every program started, so even the shortest commands are caught."
+        : c.process_log==="needs admin" ? "Off: the agent isn't running as administrator. Run it elevated, after running tools/enable-command-logging.ps1 once."
+        : `Not available (${esc(c.process_log)}). Run tools/enable-command-logging.ps1 as administrator.`],
+    ];
+    html += `<details class="notice cover" ${S.coverOpen?"open":""}><summary>What SentinelX can see on ${esc(cap[0].hostname)}: <b>${rows.filter(r=>r[1]).length} of 3</b> sources on</summary>
+      <ul>${rows.map(([n,on,t])=>`<li><b style="color:${on?"var(--safe)":"var(--soon)"}">${on?"✓":"–"} ${n}</b>: ${t}</li>`).join("")}</ul></details>`;
+  }
+  $("#notice").innerHTML = html;
+  const d=$("#notice .cover"); if(d) d.ontoggle=()=>{ S.coverOpen=d.open; };
+}
+
+function attention(){
+  return S.cmds.filter(c=>c.status==="new" && c.verdict!=="normal")
+    .sort((a,b)=>(b.score-a.score) || (b.running-a.running) || b.started_at.localeCompare(a.started_at));
+}
+
+function stopTarget(c){
+  const t=c.stop||{};
+  const shell=/^(cmd|powershell|pwsh|bash|wsl|wscript|cscript|mshta|wsmprovhost|winrshost|psexesvc|paexesvc)\.exe$/i.test(t.name||"");
+  return {t, shell, label: t.what==="command" ? `“${t.name}”` : `the ${t.what} (${t.name}) that ran this`};
+}
+// Turn the agent's short technical answer into plain words.
+function plainResult(a){
+  const m=a.result||"";
+  if(a.status==="done") return {cls:"ok", text: m.startsWith("process had already")
+      ? "It had already closed by the time the computer checked." : "Done: "+m.replace("process terminated","stopped")+"."};
+  if(/access denied/i.test(m)) return {cls:"bad", text:"Windows refused: this program runs with administrator rights, and the SentinelX agent on that computer doesn't have them. Start the agent as administrator (tools\\install-agent.ps1 does this) and press Stop again."};
+  if(/different process|restarted/i.test(m)) return {cls:"bad", text:"Not stopped: that program had already closed and its number now belongs to something else, so SentinelX refused, to be safe."};
+  return {cls:"bad", text:"Couldn't stop it: "+m};
+}
+
+function stopState(c){
+  if(c.source==="history") return {ok:false, why:"This was typed into PowerShell earlier; there is no running program to stop."};
+  if(!c.stop) return {ok:false, why: c.source==="pslog"
+    ? "The PowerShell window or session that ran this has closed."
+    : "This command has already finished."};
+  if(!c.allow_actions) return {ok:false, why:"Stopping is switched off on this computer (agent started without --allow-actions)."};
+  if(!c.host_online) return {ok:false, why:"The SentinelX agent on this computer isn't running, so nothing there can carry out a stop. Start it (tools\start-agent.ps1), then press Stop again."};
+  return {ok:true};
+}
+
+function chainText(c){
+  const names=(c.ancestry||[]).map(a=>a.name).reverse();
+  return names.length ? names.concat([c.name]).join("  →  ") : "";
+}
+
+function detailBlock(c, big){
+  const v=VERDICT[c.verdict]||VERDICT.normal, st=stopState(c), busy=S.busy.has(c.id);
+  const chain=chainText(c);
+  return `
+    <div class="tags">
+      ${big?`<span class="pill">${v.label}</span>`:""}
+      ${c.access_kind&&GROUPS[c.access_kind]?`<span class="access-tag">${GROUPS[c.access_kind].tag}</span>`:""}
+      <span class="origin ${esc(c.origin_kind)}">${esc(c.origin_label)}</span>
+      ${c.source==="process"?`<span class="run ${c.running&&c.host_online?"live":""}">${!c.running?"Finished":c.host_online?"Still running":"Was running when last seen"}</span>`
+        :c.source==="pslog"&&c.stop?`<span class="run live">Its ${esc(c.stop.what)} is still open</span>`:""}
+    </div>
+    ${big?`<div class="lbl">What it does</div><h3>${esc(c.what)}</h3>`:`<div class="lbl">What it does</div><div>${esc(c.what)}</div>`}
+    <div class="lbl">The exact command</div>
+    <div class="cmd">${esc(c.cmdline||c.exe||c.name)}</div>
+    ${c.reasons&&c.reasons.length?`<div class="lbl">Why it was flagged</div><ul>${c.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`:""}
+    <div class="meta">On <b>${esc(c.hostname||"?")}</b>${c.username?` · user <b>${esc(person(c.username))}</b>`:""} · started ${esc(ago(c.started_at))}${c.count>1?` · seen ${c.count} times`:""}</div>
+    ${chain?`<div class="chain" title="Which program started which">Started by: ${esc(chain)}</div>`:""}
+    ${S.results[c.id]?`<div class="result ${S.results[c.id].cls}" role="status">${esc(S.results[c.id].text)}</div>`:""}
+    ${S.confirm&&S.confirm.id===c.id?confirmBox(c):`<div class="btns">
+      ${c.source!=="history"?`<button class="btn stop" data-stop="${c.id}" ${st.ok&&!busy?"":"disabled"}>${busy?"Stopping…":
+        c.stop&&c.stop.what!=="command"?"Stop the "+esc(c.stop.what)+" that ran this":"Stop this command"}</button>`:""}
+      ${c.status==="new"&&c.verdict!=="normal"?`<button class="btn" data-mark="safe" data-id="${c.id}">It's safe, I know this</button>
+        <button class="btn" data-mark="handled" data-id="${c.id}">I've dealt with it</button>`:""}
+      ${c.status!=="new"?`<button class="btn" data-mark="new" data-id="${c.id}">Put back on the list</button>`:""}
+    </div>`}
+    ${c.source!=="history"&&!st.ok?`<div class="why-off">${esc(st.why)}</div>`:""}
+    ${c.status==="new"&&c.verdict!=="normal"&&c.trust_candidate?`<div class="trust"><span>Is <b>${esc(c.trust_candidate)}</b> a program you use on purpose (for example a developer or IT tool)?</span>
+      <div class="btns" style="margin-top:8px"><button class="btn" data-trust="host" data-id="${c.id}">Always trust it on ${esc(c.hostname||"this computer")}</button>
+      <button class="btn" data-trust="fleet" data-id="${c.id}">Always trust it everywhere</button></div></div>`:""}`;
+}
+
+// Asked inside the card, not with a pop-up: some browsers silently block confirm() pop-ups.
+function confirmBox(c){
+  const k=S.confirm.kind;
+  let q, yes;
+  if(k==="stop"){ const {shell,label}=stopTarget(c);
+    q=`Stop ${label} on ${c.hostname}? ${shell?"Everything it started will be stopped too. ":""}Unsaved work in it will be lost.`; yes="Yes, stop it"; }
+  else { q=`Trust every command started by ${c.trust_candidate} ${k==="fleet"?"on every computer":"on "+c.hostname}? They will still be recorded, but not flagged. Commands from another computer are never trusted automatically.`; yes="Yes, trust it"; }
+  return `<div class="ask" role="alertdialog" aria-label="Please confirm"><p>${esc(q)}</p><div class="btns">
+    <button class="btn stop" data-yes="${c.id}">${yes}</button><button class="btn" data-no="${c.id}">Cancel</button></div></div>`;
+}
+
+function renderAttention(){
+  const list=attention();
+  $("#attention").innerHTML = list.length ? list.slice(0,40).map(c=>
+    `<article class="card ${(VERDICT[c.verdict]||VERDICT.normal).cls}" data-card="${c.id}">${detailBlock(c,true)}</article>`).join("")
+    : S.view==="remote"
+      ? `<div class="empty"><strong>Nobody to worry about</strong>${S.cmds.length?"No unchecked screen sharing or remote access.":"No screen sharing or remote access seen yet. It appears here a few seconds after it starts."}</div>`
+      : `<div class="empty"><strong>Nothing dangerous or suspicious</strong>${S.cmds.length?"All recent commands look normal.":"No commands recorded yet. Commands appear here a few seconds after they run."}</div>`;
+  wire($("#attention"));
+}
+
+function renderFilters(){
+  $("#filters").innerHTML = FILTERS.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filter===k}">${l}</button>`).join("");
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ S.filter=b.dataset.f; S.open=null; renderFilters(); renderAll(); });
+}
+
+function filtered(){
+  if(S.view==="remote") return S.cmds;
+  return S.cmds.filter(c=> S.filter==="all" ? true
+    : S.filter==="remote" ? c.origin_kind==="remote"
+    : S.filter==="typed" ? (c.source==="history"||c.source==="pslog")
+    : c.verdict===S.filter);
+}
+
+function renderAll(){
+  const list=filtered();
+  if(!list.length){ $("#all").innerHTML=`<div class="empty"><strong>No commands here</strong>${S.q?"Nothing matches your search.":S.view==="remote"?"No screen sharing or remote access has been seen on "+(S.pc?"this computer":"your computers")+".":"Try another filter."}</div>`; return; }
+  $("#all").innerHTML = `<div class="list">`+list.map(c=>{
+    const v=VERDICT[c.verdict]||VERDICT.normal;
+    return `<button class="row ${v.cls} ${c.status!=="new"?"reviewed":""}" data-row="${c.id}" aria-expanded="${S.open===c.id}">
+      <span class="dot" title="${v.label}"></span>
+      <span><span class="c">${esc(c.cmdline||c.name)}</span><span class="w">${esc(c.what)}</span>
+        <span class="m">${v.label}${S.view==="remote"&&GROUPS[c.access_kind]?" · "+GROUPS[c.access_kind].tag:""} · ${esc(c.hostname||"?")}${c.username?" · "+esc(person(c.username)):""} · ${esc(c.origin_label)}${c.status==="safe"?" · marked safe":c.status==="handled"?" · dealt with":c.status==="trusted"?" · from a trusted program":""}</span></span>
+      <span class="t">${esc(ago(c.started_at))}${c.source==="process"&&c.running?"<br><b style='color:var(--now)'>running</b>":""}</span>
+    </button>${S.open===c.id?`<div class="expand ${v.cls}" data-card="${c.id}">${detailBlock(c,false)}</div>`:""}`;
+  }).join("")+`</div>`+(S.cmds.length>=S.limit?`<button class="btn more" id="more">Show older commands</button>`:"");
+  document.querySelectorAll("[data-row]").forEach(b=>b.onclick=()=>{ const id=+b.dataset.row; S.open=S.open===id?null:id; renderAll(); });
+  const m=$("#more"); if(m) m.onclick=()=>{ S.limit+=300; refresh(); };
+  wire($("#all"));
+}
+
+function wire(root){
+  root.querySelectorAll("[data-mark]").forEach(b=>b.onclick=async e=>{
+    e.stopPropagation();
+    const st=b.dataset.mark;
+    try{ await api(`/api/commands/${b.dataset.id}/status`,{method:"POST",body:JSON.stringify({status:st})});
+         toast(st==="safe"?"Marked as safe.":st==="handled"?"Marked as dealt with.":"Back on the list."); refresh(); }
+    catch(err){ toast("Couldn't save that: "+err.message); }
+  });
+  root.querySelectorAll("[data-trust]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); askFirst(+b.dataset.id, b.dataset.trust); });
+  root.querySelectorAll("[data-stop]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); askFirst(+b.dataset.stop, "stop"); });
+  root.querySelectorAll("[data-no]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); S.confirm=null; render(); });
+  root.querySelectorAll("[data-yes]").forEach(b=>b.onclick=e=>{ e.stopPropagation();
+    const {id,kind}=S.confirm; S.confirm=null;
+    if(kind==="stop") stopCommand(id); else trustProgram(id, kind); });
+  const y=root.querySelector("[data-yes]"); if(y) y.focus();
+}
+
+function askFirst(id, kind){ S.confirm={id, kind}; delete S.results[id]; render(); }
+
+async function trustProgram(id, scope){
+  const c=S.cmds.find(x=>x.id===id); if(!c) return;
+  try{ const r=await api(`/api/commands/${c.id}/trust`,{method:"POST",body:JSON.stringify({scope})});
+       toast(`Now trusting ${r.program}. ${r.cleared} command${r.cleared===1?"":"s"} cleared from the list.`); refresh(); }
+  catch(err){ toast("Couldn't do that: "+err.message); render(); }
+}
+
+async function stopCommand(id){
+  const c=S.cmds.find(x=>x.id===id); if(!c||!c.stop) return;
+  const {t, shell}=stopTarget(c);
+  S.busy.add(id); S.results[id]={cls:"wait", text:"Stop request sent. Waiting for "+c.hostname+" to confirm (it checks in every few seconds)…"}; render();
+  try{
+    const r=await api(`/api/hosts/${encodeURIComponent(c.host_id)}/actions`,{method:"POST",
+      body:JSON.stringify({type:"kill_process",pid:t.pid,name:t.name,create_time:t.create_time,tree:shell})});
+    for(let i=0;i<20;i++){            // the agent checks in every 5 seconds
+      await new Promise(res=>setTimeout(res,1500));
+      const a=await api(`/api/actions/${r.id}`);
+      if(a.status==="done"||a.status==="failed"){ S.results[id]=plainResult(a); toast(S.results[id].text); break; }
+      if(i===19) S.results[id]={cls:"bad", text:"No answer yet. "+c.hostname+" may be busy or its agent may have stopped. The request stays queued and runs when the agent next checks in."};
+    }
+  }catch(e){ S.results[id]={cls:"bad", text:"Couldn't send the stop request: "+e.message}; }
+  S.busy.delete(id); refresh();
+}
+
+refresh();
+setInterval(()=>{ if(S.token && !document.hidden && !S.busy.size && !S.confirm && !document.querySelector("#all .expand:focus-within")) refresh(); }, 5000);
+</script>
+</body>
+</html>

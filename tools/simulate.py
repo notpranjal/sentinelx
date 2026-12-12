@@ -81,6 +81,44 @@ def main():
             "create_time": 1700002000.0, "cpu": 0.4, "mem_mb": 30.0}]
     print(h, "new alerts:", send(snapshot(aid, h, u, rat)))
 
+    # Commands: everyday ones on HR, and an intruder using PowerShell Remoting on FINANCE.
+    def cmd(pid, name, line, user, chain, t):
+        return {"source": "process", "pid": pid, "ppid": chain[0]["pid"], "name": name, "exe": None,
+                "cmdline": line, "username": user, "create_time": 1700003000.0 + t, "ancestry": chain}
+    aid, h, u = hosts[1]
+    me = [{"pid": 900, "name": "cmd.exe"}, {"pid": 104, "name": "explorer.exe"}]
+    everyday = [cmd(6001, "ipconfig.exe", "ipconfig /all", f"{h}\\{u}", me, 1),
+                cmd(6002, "ping.exe", "ping intranet.local", f"{h}\\{u}", me, 2),
+                cmd(6003, "git.exe", "git pull", f"{h}\\{u}", me, 3)]
+    print(h, "commands, new alerts:", s.post(f"{a.server}/api/ingest", json={
+        "agent_id": aid, "light": True, "commands": everyday, "running_commands": []}, timeout=10).json()["new_alerts"])
+
+    aid, h, u = hosts[0]
+    winrm = [{"pid": 7000, "name": "powershell.exe"}, {"pid": 6990, "name": "wsmprovhost.exe"}, {"pid": 600, "name": "svchost.exe"}]
+    intruder = [cmd(7001, "whoami.exe", "whoami /all", f"{h}\\{u}", winrm, 10),
+                cmd(7002, "net.exe", "net user support Passw0rd! /add", f"{h}\\{u}", winrm, 11),
+                cmd(7003, "net.exe", "net localgroup administrators support /add", f"{h}\\{u}", winrm, 12),
+                cmd(7004, "vssadmin.exe", "vssadmin delete shadows /all /quiet", f"{h}\\{u}", winrm, 13),
+                cmd(7000, "powershell.exe", "powershell.exe -NoProfile -NonInteractive", f"{h}\\{u}",
+                    [{"pid": 6990, "name": "wsmprovhost.exe"}, {"pid": 600, "name": "svchost.exe"}], 9)]
+    print(h, "commands, new alerts:", s.post(f"{a.server}/api/ingest", json={
+        "agent_id": aid, "light": True, "commands": intruder,
+        "running_commands": [[7000, 1700003009.0]]}, timeout=10).json()["new_alerts"])
+
+    # A tech-support scam on RECEPTION: Quick Assist opened, then Remote Desktop switched on
+    # and opened in the firewall so the "support agent" can come back later.
+    aid, h, u = hosts[2]
+    desk = [{"pid": 104, "name": "explorer.exe"}]
+    shell = [{"pid": 8100, "name": "cmd.exe"}, {"pid": 104, "name": "explorer.exe"}]
+    scam = [cmd(8001, "quickassist.exe", r"C:\Windows\System32\quickassist.exe", f"{h}\\{u}", desk, 20),
+            cmd(8002, "reg.exe", r'reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" '
+                r"/v fDenyTSConnections /t REG_DWORD /d 0 /f", f"{h}\\{u}", shell, 21),
+            cmd(8003, "netsh.exe", 'netsh advfirewall firewall set rule group="remote desktop" new enable=Yes',
+                f"{h}\\{u}", shell, 22)]
+    print(h, "screen-sharing commands, new alerts:", s.post(f"{a.server}/api/ingest", json={
+        "agent_id": aid, "light": True, "commands": scam,
+        "running_commands": [[8001, 1700003020.0]]}, timeout=10).json()["new_alerts"])
+
 
 if __name__ == "__main__":
     main()
