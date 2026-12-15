@@ -170,6 +170,7 @@ tr.flag td:first-child{box-shadow:inset 3px 0 var(--c)}
   <div class="pulse" id="pulse" aria-live="polite"></div>
   <div class="tools">
     <a class="icon-btn" href="/" style="text-decoration:none">Simple view</a>
+    <a class="icon-btn" href="/commands" style="text-decoration:none">Commands</a>
     <button class="icon-btn" id="themeBtn" title="Switch theme" aria-label="Switch theme">◐</button>
     <button class="icon-btn" id="lockBtn" title="Sign out" aria-label="Sign out">Sign out</button>
   </div>
@@ -373,14 +374,23 @@ function renderDetail(){
   d.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>setStatus(a.id,{status:b.dataset.set}));
   d.querySelectorAll("[data-fp]").forEach(b=>b.onclick=()=>{
     const scope=b.dataset.fp;
-    if(!confirm(scope==="fleet"?"Stop raising this exact alert on every computer?":"Stop raising this exact alert on this computer?")) return;
+    if(!armed(b, scope==="fleet"?"Click again: never alert on any PC":"Click again: never alert on this PC")) return;
     setStatus(a.id,{status:"false_positive",suppress_scope:scope});
   });
   const k=$("#killBtn"); if(k) k.onclick=async()=>{
-    if(!confirm(`Terminate ${p.name} (pid ${p.pid}) on ${a.hostname}? Unsaved work in that program will be lost.`)) return;
+    if(!armed(k, `Click again to terminate ${p.name} (pid ${p.pid})`)) return;
     try{ await api(`/api/hosts/${encodeURIComponent(a.host_id)}/actions`,{method:"POST",body:JSON.stringify({type:"kill_process",pid:p.pid,name:p.name,create_time:p.create_time,alert_id:a.id})});
-         toast("Queued. The agent will act on its next report (≤30 s)."); }catch(e){ toast(e.message); }
+         k.disabled=true; k.textContent="Queued";
+         toast("Queued. The agent acts on its next check-in (a few seconds)."); }catch(e){ toast(e.message); }
   };
+}
+
+// Two-step button instead of a confirm() pop-up (some browsers block pop-ups and answer "Cancel").
+function armed(btn, question){
+  if(btn.dataset.armed) return true;
+  btn.dataset.armed="1"; const orig=btn.textContent; btn.textContent=question;
+  setTimeout(()=>{ if(btn.isConnected && btn.dataset.armed){ delete btn.dataset.armed; btn.textContent=orig; } },6000);
+  return false;
 }
 
 async function setStatus(id, body){

@@ -78,6 +78,56 @@ on all PCs (it then never alerts again; suppressions are listed at `/api/suppres
 collects the command on its next report and refuses it if the process ID now belongs to a
 different program or the process was restarted, so a reused ID is never killed by mistake.
 
+## Commands page (`/commands`)
+
+Lists every command run on each PC, with a plain-English line saying what it does.
+Dangerous and suspicious ones go into a separate **Needs your attention** section, sorted by danger.
+Commands **sent from another computer** are marked in red: PowerShell Remoting, WinRM, PsExec, SSH,
+WMI, Remote Desktop, and remote-access tools.
+
+- The page opens on **Remote access & screen sharing**, which lists only commands in three groups:
+  - **Screen sharing:** AnyDesk, TeamViewer, Quick Assist, VNC, screen capture.
+  - **Remote control & commands:** anything sent from another computer, and Remote Desktop connections.
+  - **Ways in opened:** Remote Desktop switched on, PowerShell Remoting or SSH enabled, firewall opened for them, tunnels such as ngrok.
+
+  Screen sharing and newly opened ways in raise an alert on the overview page, as commands from another computer already did.
+  **All commands** shows everything.
+- **Stop this command** ends a running command and everything it started. It works only while the agent is running on that PC with `--allow-actions`:
+  - `tools\start-agent.ps1` starts it in the background. Add `-Admin` so it can also stop programs that run with administrator rights, such as the AnyDesk service.
+  - `tools\install-agent.ps1`, run once as Administrator, keeps it running all the time as a scheduled task.
+  For a PowerShell command, it stops the PowerShell window or the remote session that ran it.
+  It needs `--allow-actions` on that PC.
+- **It's safe** and **I've dealt with it** take a command off the list.
+  **Always trust it** stops flagging commands started by a program you use on purpose, such as a developer tool.
+  Commands from another computer are never trusted automatically.
+- The page tells you which sources are on for each PC (**What SentinelX can see**).
+
+Where commands come from:
+
+| Source | Catches | Needs |
+|---|---|---|
+| Live watch (`--watch-interval`, default 10 ms) | Nearly every program started from a shell or remotely | nothing |
+| PowerShell log (event 4104) | Every PowerShell command, including commands typed in a remote session | Script Block Logging on |
+| Process log (event 4688) | Every program started, however short | Admin rights and the audit setting |
+
+To turn the logs on, run this once as Administrator on each PC; `-Undo` reverses it:
+
+    powershell -ExecutionPolicy Bypass -File .\tools\enable-command-logging.ps1
+
+Then run the agent as Administrator.
+
+Honest limits:
+- Without the process log, commands that finish in a few milliseconds can be missed.
+  On a test laptop that wasn't elevated, the live watch caught `cmd`, `whoami` and `ipconfig`, but not every short command.
+- `cmd.exe` built-ins (`dir`, `echo`, `set`) start no program, so only their parent `cmd` line is seen.
+- Logged commands can contain passwords people typed. Treat the database as sensitive.
+
+New agent flags:
+- `--checkin-interval 5`: how often new commands are sent.
+- `--watch-interval 0.01`
+- `--no-eventlog`
+- `--collect-history`: also reads PSReadLine history files.
+
 ## Security notes for deployment
 
 - **Use HTTPS.** Tokens travel in the `Authorization` header. Put the server behind a reverse
@@ -103,12 +153,18 @@ or package it with PyInstaller and register it with NSSM.
 | GET | `/api/hosts`, `/api/hosts/{id}` | admin | Fleet list, latest snapshot of one PC |
 | GET | `/api/alerts?status=active&host=&severity=` | admin | Alert list |
 | POST | `/api/alerts/{id}/status` | admin | `open`/`acknowledged`/`resolved`/`false_positive` |
-| POST | `/api/hosts/{id}/actions` | admin | Queue `kill_process` |
+| POST | `/api/hosts/{id}/actions` | admin | Queue `kill_process` (`tree: true` also stops what it started) |
+| GET | `/api/actions/{id}` | admin | Result of a queued action |
+| GET | `/api/commands?host=&verdict=&origin=&q=` | admin | Command list with explanations |
+| POST | `/api/commands/{id}/status` | admin | `new`/`safe`/`handled` |
+| POST | `/api/commands/{id}/trust` | admin | Trust the program that started it (`scope`: `host`/`fleet`) |
+| GET | `/api/trusted-programs` | admin | Trusted programs |
 
 ## Next steps
 
 - Per-agent enrolment and token rotation; TLS by default
-- Windows Event Log collection (4688 process creation with command line, 4624 logons, PowerShell 4104 script blocks): far better script visibility than polling
+- Logon events (4624/4625) to show who connected from where
+- An ETW-based watcher, so no command is missed even without the audit setting
 - Authenticode signature status of each executable (unsigned + new + rare is a strong signal)
 - An Isolation Forest over per-host feature vectors once there is enough history
 - Email/Teams notifications for high and critical alerts
